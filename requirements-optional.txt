@@ -1,0 +1,3 @@
+# Only needed for manually cropped original PDF figure regions.
+# Do not install unless using scripts/extract_figures.py.
+PyMuPDF>=1.24

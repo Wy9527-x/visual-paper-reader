@@ -1,0 +1,445 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/visual-paper-reader/paper.schema.json",
+  "title": "Visual Paper Reader structured analysis document",
+  "description": "Data format consumed by scripts/build_reader.py. Agent analysis must establish source provenance.",
+  "type": "object",
+  "required": [
+    "meta",
+    "summary",
+    "sections"
+  ],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "authors": {
+          "type": "string"
+        },
+        "year": {
+          "type": "string"
+        },
+        "document_type": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "thesis": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "context": {
+          "type": "string"
+        },
+        "limitations": {
+          "type": "string"
+        },
+        "metrics": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "label": {
+                "$ref": "#/$defs/nonempty"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value",
+              "label"
+            ]
+          }
+        }
+      },
+      "required": [
+        "thesis"
+      ]
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "$ref": "#/$defs/nonempty"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/paragraph"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "blocks"
+        ]
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "left_label": {
+          "type": "string"
+        },
+        "right_label": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "aspect": {
+                "type": "string"
+              },
+              "left": {
+                "type": "string"
+              },
+              "right": {
+                "type": "string"
+              },
+              "change": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "aspect",
+              "left",
+              "right",
+              "change"
+            ]
+          }
+        }
+      }
+    },
+    "argument_map": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "text"
+        ]
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "definition": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "definition"
+        ]
+      }
+    },
+    "quiz": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 6,
+            "items": {
+              "type": "string"
+            }
+          },
+          "answer_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "options",
+          "answer_index",
+          "explanation"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "nonempty": {
+      "type": "string",
+      "minLength": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9-]*$"
+    },
+    "paragraph": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "paragraph"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "english": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "chinese": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "english_type": {
+          "enum": [
+            "analytical_paraphrase",
+            "licensed_excerpt"
+          ]
+        },
+        "source_ref": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "highlights": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "thesis",
+                  "term",
+                  "evidence",
+                  "concession",
+                  "method"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "kind"
+            ]
+          }
+        },
+        "annotation": {
+          "type": "object",
+          "properties": {
+            "function": {
+              "type": "string"
+            },
+            "logic": {
+              "type": "string"
+            },
+            "caveat": {
+              "type": "string"
+            }
+          }
+        },
+        "figures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/figure"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "english",
+        "chinese",
+        "source_ref"
+      ]
+    },
+    "figure": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "image",
+            "diagram",
+            "bar_chart"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "caption": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "source": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "rights_note": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "source_url": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title"
+            ]
+          }
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "required": [
+              "name",
+              "values"
+            ]
+          }
+        },
+        "unit": {
+          "type": "string"
+        },
+        "max_value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "caption",
+        "source",
+        "rights_note"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "image"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "path",
+              "alt"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "diagram"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "steps"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "bar_chart"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "categories",
+              "series"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

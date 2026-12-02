@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="Visual Paper Reader: source-grounded bilingual visual academic paper reading" />
+<title>$PAGE_TITLE</title>
+<style>
+$INLINE_CSS
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="top-progress" aria-hidden="true"><span id="read-progress"></span></div>
+  <div class="header-inner">
+    <div class="product-line"><span class="product-dot"></span> Visual Paper Reader <span class="product-version">v0.1.0</span></div>
+    <h1>$TITLE</h1>
+    <p class="subtitle">$SUBTITLE</p>
+    <div class="meta">$META_LINE</div>
+    <div class="legend" aria-label="阅读高亮图例">
+      <span><i class="sw yellow"></i>核心论点</span>
+      <span><i class="sw red"></i>关键概念</span>
+      <span><i class="sw blue"></i>实证证据</span>
+      <span><i class="sw green"></i>让步与局限</span>
+      <span><i class="sw purple"></i>方法说明</span>
+    </div>
+  </div>
+</header>
+<nav class="toc" aria-label="章节导航"><div class="toc-inner">$NAV_LINKS</div></nav>
+<main class="main">
+  <div class="notice">$SOURCE_NOTICE</div>
+  $SUMMARY_SECTION
+  $MAIN_SECTIONS
+  $COMPARISON_SECTION
+  $GLOSSARY_SECTION
+  $ARGUMENT_SECTION
+  $QUIZ_SECTION
+  <footer class="footer">
+    <strong>Visual Paper Reader</strong>
+    <p>原创代码与模板按 MIT 许可证开源；论文内容、原始图表及外部文献遵循各自的版权许可。</p>
+    <p>本页面由结构化分析数据生成。英文栏可能是英文分析性重述，并非论文逐字原文；原图和简化图均应查看图注的来源与性质。</p>
+  </footer>
+</main>
+<dialog id="zoom-dialog" class="zoom-dialog" aria-label="放大查看图解"><form method="dialog"><button class="zoom-close" aria-label="关闭放大窗口">关闭 ×</button></form><div class="zoom-body"></div></dialog>
+<script>
+$INLINE_JS
+</script>
+</body>
+</html>

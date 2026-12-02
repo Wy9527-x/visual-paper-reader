@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Validate Agent Skill
+        run: python scripts/validate_skill.py .
+      - name: Run offline unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Build a demo reader
+        run: python scripts/build_reader.py --input examples/illustrative-uav-paper/paper.json --output dist/demo.html
+      - name: Validate generated HTML
+        run: python scripts/validate_reader.py dist/demo.html

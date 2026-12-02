@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 355" role="img" aria-label="Original concept illustration of aerial perception and navigation">
+ <rect width="1000" height="355" rx="24" fill="#f5f5f7"/>
+ <text x="48" y="50" font-family="sans-serif" font-size="15" font-weight="700" fill="#67676f">ORIGINAL EDUCATIONAL ILLUSTRATION · NOT AN EXPERIMENT</text>
+ <g transform="translate(50,95)">
+  <rect x="0" y="0" width="264" height="200" rx="17" fill="#e2eaf4"/>
+  <text x="24" y="36" font-family="sans-serif" font-size="19" font-weight="700" fill="#2d4b63">Perception</text>
+  <path d="M30 142 L96 95 L142 124 L203 63" stroke="#789bb9" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <circle cx="96" cy="95" r="13" fill="#276ba4"/>
+  <circle cx="203" cy="63" r="13" fill="#276ba4"/>
+  <text x="24" y="178" font-family="sans-serif" font-size="14" fill="#536a80">RGB · Pose · Context</text>
+ </g>
+ <g transform="translate(364,95)">
+  <rect x="0" y="0" width="264" height="200" rx="17" fill="#e8e5f2"/>
+  <text x="24" y="36" font-family="sans-serif" font-size="19" font-weight="700" fill="#544772">Reasoning</text>
+  <rect x="25" y="58" width="207" height="22" rx="8" fill="#beb5d4"/>
+  <rect x="25" y="95" width="166" height="22" rx="8" fill="#beb5d4"/>
+  <rect x="25" y="132" width="120" height="22" rx="8" fill="#beb5d4"/>
+  <text x="24" y="178" font-family="sans-serif" font-size="14" fill="#6b6085">Memory · Goal · Replan</text>
+ </g>
+ <g transform="translate(678,95)">
+  <rect x="0" y="0" width="264" height="200" rx="17" fill="#e0ece5"/>
+  <text x="24" y="36" font-family="sans-serif" font-size="19" font-weight="700" fill="#306e4c">Execution</text>
+  <path d="M27 142 Q110 72 225 120" fill="none" stroke="#5c9f77" stroke-width="7" stroke-linecap="round"/>
+  <path d="M205 100 l20 20 -26 10" fill="none" stroke="#5c9f77" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="24" y="178" font-family="sans-serif" font-size="14" fill="#4b765c">Local path · Feedback</text>
+ </g>
+ <g fill="none" stroke="#86868b" stroke-width="3" stroke-linecap="round"><path d="M320 195h37"/><path d="M348 187l9 8-9 8"/><path d="M634 195h37"/><path d="M662 187l9 8-9 8"/></g>
+</svg>

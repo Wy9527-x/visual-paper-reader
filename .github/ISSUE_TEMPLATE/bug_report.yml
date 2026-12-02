@@ -1,0 +1,21 @@
+name: Bug report
+description: Report a reproducible problem
+labels: [bug]
+body:
+  - type: textarea
+    id: issue
+    attributes:
+      label: What happened?
+      description: Provide steps, expected output, and actual output.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, browser, and input schema variant (no private paper content).
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Please redact secrets, unpublished paper text, or identifying content.

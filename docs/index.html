@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="Visual Paper Reader: source-grounded bilingual visual academic paper reading" />
+<title>无人机导航 · 图文精读示例 | Visual Paper Reader</title>
+<style>
+/* Visual Paper Reader — reusable compact editorial stylesheet, v0.1.0
+   Design-language target: approved VPR 2.2; no proprietary fonts or images. */
+:root {
+  --ink:#1d1d1f; --text:#353538; --muted:#6e6e73; --paper:#ffffff; --soft:#f5f5f7;
+  --rule:#e5e5ea; --blue:#0071e3; --yellow:#fff0ae; --red:#f7d7d5;
+  --evidence:#dbeafa; --green:#dff0e0; --purple:#ece3f7; --max:1190px;
+  --sans:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;
+  --english:"Lora",Georgia,serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:118px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:#0066cc;text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid rgba(0,113,227,.45);outline-offset:3px}
+.site-header{background:rgba(255,255,255,.94);border-bottom:1px solid var(--rule);position:relative}
+.header-inner{max-width:var(--max);margin:0 auto;padding:29px 25px 21px}
+.product-line{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#55555a;display:flex;align-items:center;gap:8px}
+.product-dot{height:12px;width:12px;border-radius:4px;background:var(--blue)}
+.product-version{color:#94949b;font-weight:500;letter-spacing:0;text-transform:none}
+h1{font-size:clamp(29px,4.15vw,48px);line-height:1.1;letter-spacing:-.048em;font-weight:660;margin:12px 0 7px;max-width:980px}
+.subtitle{font-size:clamp(15px,1.6vw,19px);color:#5e5e63;line-height:1.5;max-width:800px;margin:0 0 11px}
+.meta{font-size:11px;color:#86868b;display:flex;gap:10px 17px;flex-wrap:wrap}
+.legend{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:10.5px;color:#59595f;margin-top:17px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:50%;display:inline-block}
+.sw.yellow{background:var(--yellow)}.sw.red{background:var(--red)}.sw.blue{background:var(--evidence)}.sw.green{background:var(--green)}.sw.purple{background:var(--purple)}
+.top-progress{height:2px;position:absolute;top:0;width:100%;background:#e8e8ed}
+.top-progress span{width:0;height:100%;display:block;background:var(--blue);transition:width .08s linear}
+.toc{position:sticky;top:0;z-index:45;background:rgba(250,250,252,.94);border-bottom:1px solid var(--rule);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);overflow-x:auto;white-space:nowrap}
+.toc-inner{max-width:var(--max);padding:0 19px;display:flex;margin:0 auto}
+.toc a{font-size:11px;font-weight:600;padding:11px 12px;border-bottom:2px solid transparent;color:#515154}
+.toc a.active,.toc a:hover{border-color:var(--blue);color:var(--blue);text-decoration:none}
+.main{max-width:var(--max);margin:0 auto;padding:23px 25px 60px}
+.notice{font-size:12px;color:#55555b;background:var(--soft);border-radius:9px;padding:13px 16px;border-left:3px solid #9a9aa0;margin-bottom:22px}
+.panel-section{margin:39px 0 52px;scroll-margin-top:75px}
+.kicker{font-size:10px;font-weight:700;color:#86868b;letter-spacing:.13em;text-transform:uppercase}
+.section-head{margin:0 0 15px}
+.section-head h2{font-size:clamp(26px,3vw,34px);letter-spacing:-.042em;font-weight:660;line-height:1.13;margin:5px 0 6px}
+.section-head p{color:var(--muted);font-size:14px;line-height:1.57;margin:0;max-width:800px}
+.summary-hero{display:grid;grid-template-columns:1.45fr .65fr;gap:18px}
+.summary-copy{background:var(--soft);border-radius:19px;padding:28px 29px}
+.summary-copy h2{font-size:clamp(26px,3.4vw,40px);line-height:1.16;letter-spacing:-.04em;font-weight:650;margin:8px 0 13px;max-width:770px}
+.summary-copy p{font-size:15px;line-height:1.7;margin:8px 0;color:#404045}
+.summary-side{border-left:1px solid var(--rule);padding:14px 6px 9px 22px}
+.summary-side h3{font-size:15px;margin:0 0 6px}
+.summary-side p{font-size:13px;line-height:1.6;color:#606066;margin:7px 0}
+.metric-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-top:15px}
+.metric{padding:15px 14px;position:relative;min-width:0}
+.metric:not(:last-child):after{content:"";position:absolute;right:0;top:18%;height:64%;width:1px;background:var(--rule)}
+.metric strong{display:block;font-size:clamp(20px,2.4vw,28px);letter-spacing:-.04em;line-height:1.12}
+.metric span{display:block;font-size:11px;font-weight:700;color:#505056;margin-top:5px}
+.metric small{display:block;font-size:10px;color:#86868b;margin-top:3px;line-height:1.45}
+.reading-unit{margin:13px 0 17px}
+.reading-pair{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.79fr);gap:15px;align-items:stretch}
+.bilingual{min-width:0;border-bottom:1px solid var(--rule)}
+.en-pane{padding:17px 19px 17px;background:#fff}
+.pane-label{display:flex;justify-content:space-between;gap:10px;align-items:start;color:#8a8a90;font-weight:700;font-size:9px;letter-spacing:.10em;text-transform:uppercase}
+.pane-label .source-ref{letter-spacing:0;text-transform:none;font-weight:500;text-align:right;font-size:10px}
+.english{font-family:var(--english);font-size:15px;line-height:1.85;color:#29292c;margin:9px 0 0}
+.zh-pane{border-left:3px solid #d2d2d7;padding:14px 18px 15px 19px;background:var(--soft)}
+.chinese{font-size:15px;line-height:1.76;color:#343438;margin:8px 0 0;letter-spacing:0}
+.annotation{background:var(--soft);border-left:3px solid #939398;border-radius:0 10px 10px 0;padding:14px 17px;min-width:0}
+.annotation-title{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#86868b;font-weight:700;margin-bottom:8px}
+.annotation-group{margin:0 0 9px}.annotation-group b{display:block;font-size:11px;color:#535359}.annotation-group p{margin:3px 0 0;font-size:12.5px;line-height:1.62;color:#4b4b51}
+.annotation .caveat{padding:9px 0 0;margin-top:9px;border-top:1px solid #dddde2}
+.mark-thesis{background:var(--yellow)}.mark-term{background:var(--red)}.mark-evidence{background:var(--evidence)}.mark-concession{background:var(--green)}.mark-method{background:var(--purple)}
+mark{color:inherit;border-radius:2px;padding:0 2px}
+.inline-figures{margin:14px 0 23px;display:grid;grid-template-columns:1fr;gap:16px}
+.figure{margin:0;background:#fff;min-width:0;max-width:100%}
+.figure-header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.figure-header strong{font-size:14px;letter-spacing:-.02em}
+.figure-kind{font-size:10px;color:#7a7a80;font-weight:600}
+.figure-canvas{border-radius:16px;overflow:hidden;background:var(--soft);padding:15px;position:relative}
+.figure-canvas img,.figure-canvas svg{display:block;max-width:100%;height:auto;margin:auto}
+.figure-canvas img{max-height:560px;object-fit:contain}
+.figure-caption{font-size:12.5px;line-height:1.6;color:#5a5a60;margin:9px 2px 0}
+.figure-caption b{color:#333338}
+.figure-provenance{font-size:10.5px;color:#77777e;margin:5px 2px 0;line-height:1.55}
+.figure-provenance a{font-size:10.5px}
+.zoom-trigger{border:0;border-radius:999px;background:rgba(29,29,31,.82);color:#fff;position:absolute;right:13px;top:13px;padding:7px 12px;font-size:10px;font-weight:700}
+.zoom-trigger:hover{background:#000}
+.diagram-svg text,.chart-svg text{font-family:var(--sans)}
+.diagram-svg .step-title{font-size:13px;fill:#1d1d1f;font-weight:650}
+.diagram-svg .step-detail{font-size:10px;fill:#62626a}
+.table-wrap{overflow-x:auto;border-radius:12px}
+.compare-table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:720px}
+.compare-table th{background:var(--soft);color:var(--ink);font-size:12px;text-align:left;padding:13px 12px}
+.compare-table td{border-top:1px solid var(--rule);padding:11px 12px;vertical-align:top;line-height:1.6;color:#434349}
+.compare-table td:first-child{font-weight:700;color:var(--ink)}
+.compare-table tr:nth-child(even) td{background:#fafafd}
+.glossary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.glossary-item{border-radius:11px;background:var(--soft);padding:13px 14px}
+.glossary-item strong{font-size:13px}.glossary-item p{font-size:12px;color:#5a5a60;margin:5px 0 0;line-height:1.6}
+.argument-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.argument-item{background:var(--soft);border-radius:12px;padding:13px 11px;min-width:0}
+.argument-item strong{font-size:13px}.argument-item p{font-size:11px;line-height:1.55;color:#62626a;margin:7px 0 0}
+.quiz-card{padding:14px 18px;background:var(--soft);border-radius:13px;margin:11px 0}
+.quiz-card h3{font-size:14px;font-weight:650;margin:0 0 9px}
+.quiz-card label{display:block;font-size:12.5px;padding:5px 0;color:#3f3f45}
+.quiz-card input{accent-color:var(--blue);margin-right:6px}
+.quiz-card button,.mode-choice,.zoom-close{border:0;border-radius:999px;background:var(--blue);color:white;font-size:11px;font-weight:700;padding:8px 13px}
+.quiz-result{font-size:12px;color:#606067;min-height:18px;margin:8px 0 0}
+.reading-controls{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0 16px}
+.mode-choice{background:#f0f0f3;color:#35353a}
+.mode-choice.active{background:var(--ink);color:#fff}
+.main.mode-chinese .en-pane{display:none}
+.main.mode-chinese .zh-pane{border-left:3px solid #d2d2d7}
+.main.mode-focus .annotation{display:none}
+.main.mode-focus .reading-pair{grid-template-columns:1fr}
+.main.mode-focus .reading-unit{max-width:850px;margin:15px auto 24px}
+.footer{border-top:1px solid var(--rule);padding-top:19px;margin-top:48px;color:#76767d;font-size:11px}
+.footer p{margin:6px 0;line-height:1.6}
+.zoom-dialog{width:min(96vw,1150px);max-height:95vh;border:0;border-radius:17px;box-shadow:0 12px 90px rgba(0,0,0,.25);padding:20px;background:white}
+.zoom-dialog::backdrop{background:rgba(15,15,20,.78)}
+.zoom-dialog form{text-align:right;margin-bottom:12px}.zoom-close{background:var(--ink)}
+.zoom-body{overflow:auto;max-height:80vh}
+.zoom-body img{display:block;max-width:100%;max-height:74vh;margin:auto}.zoom-body svg{display:block;width:100%;min-width:680px;height:auto}
+@media(max-width:960px){.glossary-grid{grid-template-columns:repeat(2,1fr)}.argument-grid{grid-template-columns:repeat(3,1fr)}.summary-hero{grid-template-columns:1fr}.summary-side{border:0;border-top:1px solid var(--rule);padding:13px 0}.metric-row{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.header-inner{padding:22px 16px 17px}.main{padding:17px 15px 45px}.toc-inner{padding:0 8px}.toc a{padding:10px;font-size:10.5px}.panel-section{margin:34px 0 42px}.section-head h2{font-size:27px}.reading-pair{grid-template-columns:1fr;gap:7px}.annotation{padding:12px 14px}.en-pane{padding:15px 15px 14px}.zh-pane{padding:12px 15px 13px}.chinese{font-size:15px;line-height:1.72}.metric{padding:12px}.figure-canvas{padding:10px;border-radius:12px}.figure-caption{font-size:12px}.figure-canvas img{max-height:420px}.argument-grid{grid-template-columns:repeat(2,1fr)}.summary-copy{padding:24px 20px}.legend{gap:7px 12px}}
+@media(max-width:420px){.chinese{font-size:14.5px}.glossary-grid{grid-template-columns:1fr}.argument-grid{grid-template-columns:1fr}.figure-canvas img{max-height:360px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{.toc,.top-progress,.reading-controls,.zoom-trigger,.quiz-card button,.zoom-dialog{display:none!important}.panel-section,.reading-unit,.figure{break-inside:avoid}body{background:#fff}.main{max-width:none}}
+
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="top-progress" aria-hidden="true"><span id="read-progress"></span></div>
+  <div class="header-inner">
+    <div class="product-line"><span class="product-dot"></span> Visual Paper Reader <span class="product-version">v0.1.0</span></div>
+    <h1>无人机导航 · 图文精读示例</h1>
+    <p class="subtitle">一个原创、虚构的可视化阅读演示：不是已发表论文，不包含真实实验结果</p>
+    <div class="meta"><span>Visual Paper Reader contributors</span><span>2026</span><span>Original illustrative demo — not a published paper</span></div>
+    <div class="legend" aria-label="阅读高亮图例">
+      <span><i class="sw yellow"></i>核心论点</span>
+      <span><i class="sw red"></i>关键概念</span>
+      <span><i class="sw blue"></i>实证证据</span>
+      <span><i class="sw green"></i>让步与局限</span>
+      <span><i class="sw purple"></i>方法说明</span>
+    </div>
+  </div>
+</header>
+<nav class="toc" aria-label="章节导航"><div class="toc-inner"><a href="#overview">全景</a><a href="#motivation">研究问题与核心主张</a><a href="#architecture">机制架构与信息流</a><a href="#visual-compute">视觉计算预算示意</a><a href="#evidence">如何建立论文证据链</a><a href="#comparison">版本比较</a><a href="#glossary">术语</a><a href="#argument">论证总览</a><a href="#quiz">自测</a></div></nav>
+<main class="main">
+  <div class="notice">请结合图注核对来源：论文原始图片需要独立使用许可；自绘图不等同于实验测量。英文内容为有标识的分析性重述或经许可的短引文。</div>
+  <section id="overview" class="panel-section"><div class="summary-hero"><div class="summary-copy"><div class="kicker">THE PAPER IN ONE MINUTE</div><h2>把复杂论文讲清楚：先看整体结构，再看机制和图，最后追问证据。</h2><p>这个示例用虚构的无人机多步导航主题，展示段落内嵌原创建模图、英中学术解释、结构化批注以及可视化设计参数。</p></div><div class="summary-side"><h3>阅读时应注意</h3><p>本示例仅用于检验阅读器布局与交互，不代表一篇真实学术论文，也没有实际飞行或模型评测。</p><p>先看架构与图解，再读英中逐段批注。</p></div></div><div class="metric-row"><div class="metric"><strong>4</strong><span>演示章节</span><small>原创内容</small></div><div class="metric"><strong>3</strong><span>可视化类型</span><small>图片 / 顺序流程 / 条形图</small></div><div class="metric"><strong>1</strong><span>单文件 HTML</span><small>图、CSS、JS 内嵌</small></div><div class="metric"><strong>0</strong><span>真实实验数据</span><small>不会冒充科研证据</small></div></div></section>
+  <div class="reading-controls" aria-label="阅读模式"><button class="mode-choice active" type="button" data-mode="all" aria-pressed="true">双语与批注</button><button class="mode-choice" type="button" data-mode="chinese" aria-pressed="false">仅中文</button><button class="mode-choice" type="button" data-mode="focus" aria-pressed="false">专注阅读</button></div><section class="panel-section" id="motivation"><div class="section-head"><div class="kicker">01 · PAPER READING</div><h2>01｜研究问题与核心主张</h2><p>为什么长指令需要任务状态，而不只是一个目标点？</p></div><article class="reading-unit" id="motivation-p1"><div class="reading-pair"><div class="bilingual"><div class="en-pane"><div class="pane-label"><span>EN · ANALYTICAL PARAPHRASE</span><span class="source-ref">ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation</span></div><p class="english">Aerial navigation becomes difficult when an instruction refers to <mark class="mark-term">multiple goals</mark>, earlier observations, and locations that are currently outside the camera view. A single waypoint does not encode the full task history.</p></div><div class="zh-pane"><div class="pane-label">中文学术意译 · CHINESE INTERPRETATION</div><p class="chinese">当自然语言指令同时涉及多个目标、历史观测和当前相机看不到的位置时，无人机导航不再只是寻找一个空间点。单一航点无法表达任务进行到了哪一步，也无法保留完整的历史信息。</p></div></div><aside class="annotation"><div class="annotation-title">ACADEMIC NOTE</div><div class="annotation-group"><b>段落功能</b><p>引入问题</p></div><div class="annotation-group"><b>论证位置</b><p>从多步任务引出任务状态表示的必要性。</p></div><div class="annotation-group caveat"><b>值得注意 / 证据边界</b><p>这是研究动机示意，不是证明某个真实系统失败的实验。</p></div></aside></div><div class="inline-figures" aria-label="与上述文字对应的图解"><figure class="figure"><div class="figure-header"><strong>概念总览｜从感知到推理和局部执行</strong><span class="figure-kind">图片 / 原图或自绘（参见图注）</span></div><div class="figure-canvas"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDM1NSIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJPcmlnaW5hbCBjb25jZXB0IGlsbHVzdHJhdGlvbiBvZiBhZXJpYWwgcGVyY2VwdGlvbiBhbmQgbmF2aWdhdGlvbiI+CiA8cmVjdCB3aWR0aD0iMTAwMCIgaGVpZ2h0PSIzNTUiIHJ4PSIyNCIgZmlsbD0iI2Y1ZjVmNyIvPgogPHRleHQgeD0iNDgiIHk9IjUwIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzY3Njc2ZiI+T1JJR0lOQUwgRURVQ0FUSU9OQUwgSUxMVVNUUkFUSU9OIMK3IE5PVCBBTiBFWFBFUklNRU5UPC90ZXh0PgogPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTAsOTUpIj4KICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMjY0IiBoZWlnaHQ9IjIwMCIgcng9IjE3IiBmaWxsPSIjZTJlYWY0Ii8+CiAgPHRleHQgeD0iMjQiIHk9IjM2IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxOSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzJkNGI2MyI+UGVyY2VwdGlvbjwvdGV4dD4KICA8cGF0aCBkPSJNMzAgMTQyIEw5NiA5NSBMMTQyIDEyNCBMMjAzIDYzIiBzdHJva2U9IiM3ODliYjkiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIi8+CiAgPGNpcmNsZSBjeD0iOTYiIGN5PSI5NSIgcj0iMTMiIGZpbGw9IiMyNzZiYTQiLz4KICA8Y2lyY2xlIGN4PSIyMDMiIGN5PSI2MyIgcj0iMTMiIGZpbGw9IiMyNzZiYTQiLz4KICA8dGV4dCB4PSIyNCIgeT0iMTc4IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzUzNmE4MCI+UkdCIMK3IFBvc2UgwrcgQ29udGV4dDwvdGV4dD4KIDwvZz4KIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM2NCw5NSkiPgogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIyNjQiIGhlaWdodD0iMjAwIiByeD0iMTciIGZpbGw9IiNlOGU1ZjIiLz4KICA8dGV4dCB4PSIyNCIgeT0iMzYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE5IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjNTQ0NzcyIj5SZWFzb25pbmc8L3RleHQ+CiAgPHJlY3QgeD0iMjUiIHk9IjU4IiB3aWR0aD0iMjA3IiBoZWlnaHQ9IjIyIiByeD0iOCIgZmlsbD0iI2JlYjVkNCIvPgogIDxyZWN0IHg9IjI1IiB5PSI5NSIgd2lkdGg9IjE2NiIgaGVpZ2h0PSIyMiIgcng9IjgiIGZpbGw9IiNiZWI1ZDQiLz4KICA8cmVjdCB4PSIyNSIgeT0iMTMyIiB3aWR0aD0iMTIwIiBoZWlnaHQ9IjIyIiByeD0iOCIgZmlsbD0iI2JlYjVkNCIvPgogIDx0ZXh0IHg9IjI0IiB5PSIxNzgiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjNmI2MDg1Ij5NZW1vcnkgwrcgR29hbCDCtyBSZXBsYW48L3RleHQ+CiA8L2c+CiA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NzgsOTUpIj4KICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMjY0IiBoZWlnaHQ9IjIwMCIgcng9IjE3IiBmaWxsPSIjZTBlY2U1Ii8+CiAgPHRleHQgeD0iMjQiIHk9IjM2IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxOSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzMwNmU0YyI+RXhlY3V0aW9uPC90ZXh0PgogIDxwYXRoIGQ9Ik0yNyAxNDIgUTExMCA3MiAyMjUgMTIwIiBmaWxsPSJub25lIiBzdHJva2U9IiM1YzlmNzciIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTIwNSAxMDAgbDIwIDIwIC0yNiAxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNWM5Zjc3IiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDx0ZXh0IHg9IjI0IiB5PSIxNzgiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjNGI3NjVjIj5Mb2NhbCBwYXRoIMK3IEZlZWRiYWNrPC90ZXh0PgogPC9nPgogPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjODY4NjhiIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTMyMCAxOTVoMzciLz48cGF0aCBkPSJNMzQ4IDE4N2w5IDgtOSA4Ii8+PHBhdGggZD0iTTYzNCAxOTVoMzciLz48cGF0aCBkPSJNNjYyIDE4N2w5IDgtOSA4Ii8+PC9nPgo8L3N2Zz4K" alt="Three-block educational schematic: perception, reasoning, execution." loading="lazy"><button class="zoom-trigger" type="button" aria-label="放大查看 概念总览｜从感知到推理和局部执行">放大查看 ↗</button></div><figcaption class="figure-caption"><b>看图提示：</b>从左向右看：感知提供图像与位姿；高层模块理解任务、调用记忆；低层模块执行局部路径。三部分是教学结构，不是某篇论文的精确实现图。</figcaption><p class="figure-provenance">来源：ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation · 权利说明：Original project-owned teaching diagram; not empirical evidence </p></figure></div></article><article class="reading-unit" id="motivation-p2"><div class="reading-pair"><div class="bilingual"><div class="en-pane"><div class="pane-label"><span>EN · ANALYTICAL PARAPHRASE</span><span class="source-ref">ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation</span></div><p class="english">The teaching thesis is to <mark class="mark-thesis">separate semantic decision-making from low-level motion execution</mark> while maintaining an explicit task queue and feedback loop. This is an <mark class="mark-concession">illustrative architecture</mark>, not a new research claim.</p></div><div class="zh-pane"><div class="pane-label">中文学术意译 · CHINESE INTERPRETATION</div><p class="chinese">这份教学示例的核心思想是：将语义决策与低层运动执行分离，同时使用显式子任务队列和反馈循环管理长程任务。这里展示的是便于学习的概念架构，并非新的实验性研究结论。</p></div></div><aside class="annotation"><div class="annotation-title">ACADEMIC NOTE</div><div class="annotation-group"><b>段落功能</b><p>提出教学论点</p></div><div class="annotation-group"><b>论证位置</b><p>给出后续机制分解的总体结构。</p></div><div class="annotation-group caveat"><b>值得注意 / 证据边界</b><p>不要把它看成已验证的论文算法。</p></div></aside></div></article></section><section class="panel-section" id="architecture"><div class="section-head"><div class="kicker">02 · PAPER READING</div><h2>02｜机制架构与信息流</h2><p>理解指令、维护任务状态、执行安全局部路径。</p></div><article class="reading-unit" id="architecture-p1"><div class="reading-pair"><div class="bilingual"><div class="en-pane"><div class="pane-label"><span>EN · ANALYTICAL PARAPHRASE</span><span class="source-ref">ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation</span></div><p class="english">The <mark class="mark-method">pipeline</mark> first reads a language instruction and recent observations, then determines the <mark class="mark-term">active subtask</mark>. A local execution module receives the selected target and returns observations after movement.</p></div><div class="zh-pane"><div class="pane-label">中文学术意译 · CHINESE INTERPRETATION</div><p class="chinese">示意架构首先读取语言指令和最近的观测，确定当前正在执行的子任务；局部执行模块接收选定目标，在运动后把新的观测反馈给高层模块。</p></div></div><aside class="annotation"><div class="annotation-title">ACADEMIC NOTE</div><div class="annotation-group"><b>段落功能</b><p>说明信息流</p></div><div class="annotation-group"><b>论证位置</b><p>解释高层任务管理与局部运动执行的先后依赖。</p></div><div class="annotation-group caveat"><b>值得注意 / 证据边界</b><p>实际系统还需要明确坐标系、频率以及感知噪声模型。</p></div></aside></div><div class="inline-figures" aria-label="与上述文字对应的图解"><figure class="figure"><div class="figure-header"><strong>任务执行流程｜四个顺序步骤</strong><span class="figure-kind">根据来源重绘的顺序解释图</span></div><div class="figure-canvas"><svg class="diagram-svg" viewBox="0 0 880 174" role="img" aria-label="顺序流程示意图"><rect x="24.0" y="22" width="182.5" height="122" rx="15" fill="#e3eaf2"/><text x="38.0" y="45" font-size="10" font-weight="700" fill="#7b7b82">STEP 01</text><text x="38.0" y="71" class="step-title">读取指令</text><text x="38.0" y="114" class="step-detail">观察场景与任务目标</text><path d="M211.5 83 h24 l-6 -5 m6 5 l-6 5" fill="none" stroke="#7c8590" stroke-width="1.5"/><rect x="240.5" y="22" width="182.5" height="122" rx="15" fill="#ebeff3"/><text x="254.5" y="45" font-size="10" font-weight="700" fill="#7b7b82">STEP 02</text><text x="254.5" y="71" class="step-title">更新队列</text><text x="254.5" y="114" class="step-detail">确定正在执行的子任务</text><path d="M428.0 83 h24 l-6 -5 m6 5 l-6 5" fill="none" stroke="#7c8590" stroke-width="1.5"/><rect x="457.0" y="22" width="182.5" height="122" rx="15" fill="#e5efe8"/><text x="471.0" y="45" font-size="10" font-weight="700" fill="#7b7b82">STEP 03</text><text x="471.0" y="71" class="step-title">生成目标</text><text x="471.0" y="114" class="step-detail">形成局部可执行航点</text><path d="M644.5 83 h24 l-6 -5 m6 5 l-6 5" fill="none" stroke="#7c8590" stroke-width="1.5"/><rect x="673.5" y="22" width="182.5" height="122" rx="15" fill="#ece7f2"/><text x="687.5" y="45" font-size="10" font-weight="700" fill="#7b7b82">STEP 04</text><text x="687.5" y="71" class="step-title">反馈更新</text><text x="687.5" y="114" class="step-detail">记录新观测并继续决策</text></svg><button class="zoom-trigger" type="button" aria-label="放大查看 任务执行流程｜四个顺序步骤">放大查看 ↗</button></div><figcaption class="figure-caption"><b>看图提示：</b>先理解语言，再确定当前子任务，随后形成局部目标，最后根据执行反馈继续判断。此图只表示顺序，不代表存在未展示的分支。</figcaption><p class="figure-provenance">来源：ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation · 权利说明：Original project-owned teaching diagram; not empirical evidence </p></figure></div></article><article class="reading-unit" id="architecture-p2"><div class="reading-pair"><div class="bilingual"><div class="en-pane"><div class="pane-label"><span>EN · ANALYTICAL PARAPHRASE</span><span class="source-ref">ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation</span></div><p class="english">A <mark class="mark-term">memory component</mark> can retain past observations and task progress. However, <mark class="mark-concession">memory alone does not guarantee a correct decision</mark>; stale or ambiguous observations still require explicit checks.</p></div><div class="zh-pane"><div class="pane-label">中文学术意译 · CHINESE INTERPRETATION</div><p class="chinese">记忆模块可以保存过去的观测与任务进度，但有记忆并不意味着一定能够作出正确决策。历史信息可能过时，目标也可能存在歧义，系统仍需要对不确定性进行检查。</p></div></div><aside class="annotation"><div class="annotation-title">ACADEMIC NOTE</div><div class="annotation-group"><b>段落功能</b><p>处理局限</p></div><div class="annotation-group"><b>论证位置</b><p>避免将设计机制直接等同于可靠性保证。</p></div><div class="annotation-group caveat"><b>值得注意 / 证据边界</b><p>任务完成判断需要可观察证据和失效处理。</p></div></aside></div></article></section><section class="panel-section" id="visual-compute"><div class="section-head"><div class="kicker">03 · PAPER READING</div><h2>03｜视觉计算预算示意</h2><p>使用明确的设计参数演示如何可视化技术数字，而不是伪造性能实验。</p></div><article class="reading-unit" id="visual-p1"><div class="reading-pair"><div class="bilingual"><div class="en-pane"><div class="pane-label"><span>EN · ANALYTICAL PARAPHRASE</span><span class="source-ref">ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation</span></div><p class="english">A staged <mark class="mark-method">token-retention schedule</mark> can reduce the amount of visual information sent to later layers. The numbers below are designed for this interface demonstration and <mark class="mark-concession">do not measure accuracy, safety, or speed</mark>.</p></div><div class="zh-pane"><div class="pane-label">中文学术意译 · CHINESE INTERPRETATION</div><p class="chinese">逐阶段减少视觉 Token 数量，可以作为说明计算预算分配的简单例子。下图的 100%、75%、50% 和 25% 仅是为了演示阅读器图表功能而设定的比例，不属于真实模型的准确率、速度或安全性数据。</p></div></div><aside class="annotation"><div class="annotation-title">ACADEMIC NOTE</div><div class="annotation-group"><b>段落功能</b><p>解释示例图表</p></div><div class="annotation-group"><b>论证位置</b><p>展示如何在正文下方直接插入来源明确的图表。</p></div><div class="annotation-group caveat"><b>值得注意 / 证据边界</b><p>这些数值为界面演示参数，不能被引用为论文实验结果。</p></div></aside></div><div class="inline-figures" aria-label="与上述文字对应的图解"><figure class="figure"><div class="figure-header"><strong>设计参数示意｜Token 累计保留比例</strong><span class="figure-kind">根据所列数值绘制的统计图</span></div><div class="figure-canvas"><svg class="chart-svg" viewBox="0 0 920 246" role="img" aria-label="设计参数示意｜Token 累计保留比例"><line x1="185.0" x2="185.0" y1="23" y2="205" stroke="#dddddf" stroke-dasharray="3 5"/><text x="185.0" y="230" text-anchor="middle" font-size="10" fill="#77777e">0%</text><line x1="342.5" x2="342.5" y1="23" y2="205" stroke="#dddddf" stroke-dasharray="3 5"/><text x="342.5" y="230" text-anchor="middle" font-size="10" fill="#77777e">25%</text><line x1="500.0" x2="500.0" y1="23" y2="205" stroke="#dddddf" stroke-dasharray="3 5"/><text x="500.0" y="230" text-anchor="middle" font-size="10" fill="#77777e">50%</text><line x1="657.5" x2="657.5" y1="23" y2="205" stroke="#dddddf" stroke-dasharray="3 5"/><text x="657.5" y="230" text-anchor="middle" font-size="10" fill="#77777e">75%</text><line x1="815.0" x2="815.0" y1="23" y2="205" stroke="#dddddf" stroke-dasharray="3 5"/><text x="815.0" y="230" text-anchor="middle" font-size="10" fill="#77777e">100%</text><text x="172" y="47" text-anchor="end" font-size="11.5" fill="#494950">原始</text><rect x="185" y="32" width="630.0" height="17" rx="3" fill="#1e6597"/><text x="823.0" y="44" font-size="11" font-weight="650" fill="#34343a">100%</text><text x="172" y="86" text-anchor="end" font-size="11.5" fill="#494950">第一阶段</text><rect x="185" y="71" width="472.5" height="17" rx="3" fill="#1e6597"/><text x="665.5" y="83" font-size="11" font-weight="650" fill="#34343a">75%</text><text x="172" y="125" text-anchor="end" font-size="11.5" fill="#494950">第二阶段</text><rect x="185" y="110" width="315.0" height="17" rx="3" fill="#1e6597"/><text x="508.0" y="122" font-size="11" font-weight="650" fill="#34343a">50%</text><text x="172" y="164" text-anchor="end" font-size="11.5" fill="#494950">第三阶段</text><rect x="185" y="149" width="157.5" height="17" rx="3" fill="#1e6597"/><text x="350.5" y="161" font-size="11" font-weight="650" fill="#34343a">25%</text><rect x="185" y="234" width="8" height="8" rx="2" fill="#1e6597"/><text x="198" y="241" font-size="10.5" fill="#6e6e73">演示设计参数</text></svg><button class="zoom-trigger" type="button" aria-label="放大查看 设计参数示意｜Token 累计保留比例">放大查看 ↗</button></div><figcaption class="figure-caption"><b>看图提示：</b>按顺序看四个阶段的保留比例。图表明确标注“教学示意”，只用于说明保留率变化，不表达实验性能或实际测量结果。</figcaption><p class="figure-provenance">来源：ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation · 权利说明：Original project-owned teaching diagram; not empirical evidence </p></figure></div></article><article class="reading-unit" id="visual-p2"><div class="reading-pair"><div class="bilingual"><div class="en-pane"><div class="pane-label"><span>EN · ANALYTICAL PARAPHRASE</span><span class="source-ref">ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation</span></div><p class="english">Removing visual tokens may save computation, but the relationship between token count and task success <mark class="mark-evidence">requires real evaluation</mark>. A design schedule cannot substitute for an ablation study.</p></div><div class="zh-pane"><div class="pane-label">中文学术意译 · CHINESE INTERPRETATION</div><p class="chinese">减少视觉 Token 可能降低计算开销，但保留数量与任务成功率之间的关系必须通过真实实验验证。仅有压缩比例的设计表，并不能代替消融实验和精度—效率评估。</p></div></div><aside class="annotation"><div class="annotation-title">ACADEMIC NOTE</div><div class="annotation-group"><b>段落功能</b><p>提出证据标准</p></div><div class="annotation-group"><b>论证位置</b><p>区分方法设计数字与经验性研究结果。</p></div><div class="annotation-group caveat"><b>值得注意 / 证据边界</b><p>无法从本示例推断任何真实模型的性能。</p></div></aside></div></article></section><section class="panel-section" id="evidence"><div class="section-head"><div class="kicker">04 · PAPER READING</div><h2>04｜如何建立论文证据链</h2><p>读论文不仅要知道作者做了什么，还要知道证据能证明到哪里。</p></div><article class="reading-unit" id="evidence-p1"><div class="reading-pair"><div class="bilingual"><div class="en-pane"><div class="pane-label"><span>EN · ANALYTICAL PARAPHRASE</span><span class="source-ref">ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation</span></div><p class="english">A credible paper links each central claim to a <mark class="mark-evidence">defined experiment</mark>, a known comparison baseline, an explicit metric, and its <mark class="mark-term">measurement protocol</mark>. Without those details, a number can look compelling but remain hard to interpret.</p></div><div class="zh-pane"><div class="pane-label">中文学术意译 · CHINESE INTERPRETATION</div><p class="chinese">可信的论文论证应当把每个核心主张与具体实验、比较基线、评价指标及测量协议联系起来。如果缺少这些信息，一个数字即使看起来很突出，也很难解释其真正含义。</p></div></div><aside class="annotation"><div class="annotation-title">ACADEMIC NOTE</div><div class="annotation-group"><b>段落功能</b><p>说明证据评价方式</p></div><div class="annotation-group"><b>论证位置</b><p>从方法描述过渡到结果可信度判断。</p></div><div class="annotation-group caveat"><b>值得注意 / 证据边界</b><p>本示例没有实际基准结果；不应据此声称任何算法已被验证。</p></div></aside></div></article></section>
+  <section class="panel-section" id="comparison"><div class="section-head"><div class="kicker">COMPARISON</div><h2>架构设计的概念比较（不是实验结果）</h2><p>区分新增、保留、修改、移除与尚不能确认的差异。</p></div><div class="table-wrap"><table class="compare-table"><thead><tr><th>维度</th><th>只用单次目标的示意系统</th><th>维护子任务状态的示意系统</th><th>变化分析</th></tr></thead><tbody><tr><td>任务表示</td><td>只给出当前目标点</td><td>目标点 + 子任务进度</td><td>增加任务状态概念，未声称实际性能增益</td></tr><tr><td>历史观测</td><td>可能仅使用当前图像</td><td>可以维护过去的关键观测</td><td>增加记忆接口；需要独立验证其可靠性</td></tr><tr><td>执行接口</td><td>目标直接进入局部规划</td><td>高层目标 → 独立局部执行</td><td>显式划分职责，不代表安全保证</td></tr></tbody></table></div></section>
+  <section class="panel-section" id="glossary"><div class="section-head"><div class="kicker">TERMS & CONCEPTS</div><h2>术语与概念</h2><p>用技术定义和通俗解释降低阅读难度。</p></div><div class="glossary-grid"><div class="glossary-item"><strong>Waypoint / 航点</strong><p>导航规划中的一个空间目标位置；不是电机控制指令。</p></div><div class="glossary-item"><strong>Task queue / 任务队列</strong><p>显式记录等待执行和当前正在执行的子任务。</p></div><div class="glossary-item"><strong>Memory / 动态记忆</strong><p>保存历史观测、状态和事件的信息机制，仍可能产生过时或错误信息。</p></div><div class="glossary-item"><strong>Token retention / 保留率</strong><p>保留的视觉 Token 数量占原始 Token 数的比例。</p></div><div class="glossary-item"><strong>Ablation / 消融实验</strong><p>有控制地去掉或替换模块，以研究其对于性能指标的贡献。</p></div><div class="glossary-item"><strong>Evidence / 证据</strong><p>能够支持具体科学主张的数据、理论结果或可重复观察。</p></div></div></section>
+  <section class="panel-section" id="argument"><div class="section-head"><div class="kicker">ARGUMENT MAP</div><h2>全文论证结构</h2><p>研究问题如何连接方法、证据与结论？</p></div><div class="argument-grid"><div class="argument-item"><strong>问题</strong><p>多步语言任务需要跨时序状态。</p></div><div class="argument-item"><strong>主张</strong><p>明确分层认知、状态管理与执行。</p></div><div class="argument-item"><strong>方法</strong><p>任务队列、记忆、局部目标和反馈。</p></div><div class="argument-item"><strong>证据要求</strong><p>真实指标、明确基线、可靠实验协议。</p></div><div class="argument-item"><strong>边界</strong><p>示意图和设计参数不是实验数据。</p></div></div></section>
+  <section class="panel-section" id="quiz"><div class="section-head"><div class="kicker">LEARNING CHECK</div><h2>自测与回顾</h2><p>检查对核心概念和技术逻辑的掌握。</p></div><div class="quiz-card" data-answer="0" data-explanation="Waypoint 是导航目标，不等同于底层电机控制量。"><h3>1. 这个演示中，Waypoint 最准确的含义是什么？</h3><label><input type="radio" name="q0" value="0">无人机希望到达的空间目标</label><label><input type="radio" name="q0" value="1">视觉语言模型的全部参数</label><label><input type="radio" name="q0" value="2">电机 PWM 输出</label><button type="button" class="quiz-check">检查答案</button><p class="quiz-result" aria-live="polite"></p></div><div class="quiz-card" data-answer="1" data-explanation="Token 数量只是设计参数；性能要通过明确协议下的测量验证。"><h3>2. 如果图中的 Token 保留率从 100% 降到 25%，能直接断言任务成功率提高吗？</h3><label><input type="radio" name="q1" value="0">可以</label><label><input type="radio" name="q1" value="1">不可以，必须看真实实验指标</label><button type="button" class="quiz-check">检查答案</button><p class="quiz-result" aria-live="polite"></p></div></section>
+  <footer class="footer">
+    <strong>Visual Paper Reader</strong>
+    <p>原创代码与模板按 MIT 许可证开源；论文内容、原始图表及外部文献遵循各自的版权许可。</p>
+    <p>本页面由结构化分析数据生成。英文栏可能是英文分析性重述，并非论文逐字原文；原图和简化图均应查看图注的来源与性质。</p>
+  </footer>
+</main>
+<dialog id="zoom-dialog" class="zoom-dialog" aria-label="放大查看图解"><form method="dialog"><button class="zoom-close" aria-label="关闭放大窗口">关闭 ×</button></form><div class="zoom-body"></div></dialog>
+<script>
+/* Visual Paper Reader interactions; no external services or storage. */
+(() => {
+  'use strict';
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+  const progress = $('#read-progress');
+  if (progress) {
+    const update = () => {
+      const doc = document.documentElement;
+      const total = Math.max(1, doc.scrollHeight - doc.clientHeight);
+      progress.style.width = `${Math.max(0, Math.min(100, (doc.scrollTop / total) * 100))}%`;
+    };
+    window.addEventListener('scroll', update, {passive:true});
+    window.addEventListener('resize', update);
+    update();
+  }
+
+  const links = $$('.toc a[href^="#"]');
+  const sections = links.map(a => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+  if ('IntersectionObserver' in window && sections.length) {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          links.forEach(link => link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`));
+        }
+      });
+    }, { rootMargin: '-15% 0px -75% 0px' });
+    sections.forEach(s => observer.observe(s));
+  }
+
+  const main = $('.main');
+  const modeButtons = $$('.mode-choice');
+  modeButtons.forEach(button => button.addEventListener('click', () => {
+    const mode = button.dataset.mode;
+    if (!['all', 'chinese', 'focus'].includes(mode) || !main) return;
+    main.classList.remove('mode-chinese', 'mode-focus');
+    if (mode !== 'all') main.classList.add(`mode-${mode}`);
+    modeButtons.forEach(b => {
+      b.classList.toggle('active', b === button);
+      b.setAttribute('aria-pressed', String(b === button));
+    });
+  }));
+
+  const dialog = $('#zoom-dialog');
+  const zoomBody = $('.zoom-body');
+  $$('.zoom-trigger').forEach(button => button.addEventListener('click', () => {
+    if (!dialog || !zoomBody || typeof dialog.showModal !== 'function') return;
+    const figure = button.closest('.figure');
+    const visual = figure && $('.figure-canvas img, .figure-canvas svg', figure);
+    if (!visual) return;
+    zoomBody.replaceChildren(visual.cloneNode(true));
+    dialog.showModal();
+  }));
+  if (dialog) dialog.addEventListener('close', () => { if (zoomBody) zoomBody.replaceChildren(); });
+
+  $$('.quiz-card').forEach(card => {
+    const button = $('.quiz-check', card);
+    const result = $('.quiz-result', card);
+    if (!button || !result) return;
+    button.addEventListener('click', () => {
+      const choice = $('input[type="radio"]:checked', card);
+      if (!choice) { result.textContent = '请先选择一个答案。'; return; }
+      const correct = choice.value === card.dataset.answer;
+      result.textContent = correct ? `正确。${card.dataset.explanation || ''}` : '暂不正确。回到对应的图解和正文，再试一次。';
+      result.style.color = correct ? '#267044' : '#a15b41';
+    });
+  });
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+{
+  "meta": {
+    "title": "无人机导航 · 图文精读示例",
+    "subtitle": "一个原创、虚构的可视化阅读演示：不是已发表论文，不包含真实实验结果",
+    "authors": "Visual Paper Reader contributors",
+    "year": "2026",
+    "document_type": "Original illustrative demo — not a published paper",
+    "source_url": ""
+  },
+  "summary": {
+    "thesis": "把复杂论文讲清楚：先看整体结构，再看机制和图，最后追问证据。",
+    "context": "这个示例用虚构的无人机多步导航主题，展示段落内嵌原创建模图、英中学术解释、结构化批注以及可视化设计参数。",
+    "limitations": "本示例仅用于检验阅读器布局与交互，不代表一篇真实学术论文，也没有实际飞行或模型评测。",
+    "metrics": [
+      {
+        "value": "4",
+        "label": "演示章节",
+        "note": "原创内容"
+      },
+      {
+        "value": "3",
+        "label": "可视化类型",
+        "note": "图片 / 顺序流程 / 条形图"
+      },
+      {
+        "value": "1",
+        "label": "单文件 HTML",
+        "note": "图、CSS、JS 内嵌"
+      },
+      {
+        "value": "0",
+        "label": "真实实验数据",
+        "note": "不会冒充科研证据"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "motivation",
+      "title": "01｜研究问题与核心主张",
+      "subtitle": "为什么长指令需要任务状态，而不只是一个目标点？",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "motivation-p1",
+          "english": "Aerial navigation becomes difficult when an instruction refers to multiple goals, earlier observations, and locations that are currently outside the camera view. A single waypoint does not encode the full task history.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "当自然语言指令同时涉及多个目标、历史观测和当前相机看不到的位置时，无人机导航不再只是寻找一个空间点。单一航点无法表达任务进行到了哪一步，也无法保留完整的历史信息。",
+          "source_ref": "ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation",
+          "highlights": [
+            {
+              "text": "multiple goals",
+              "kind": "term"
+            }
+          ],
+          "annotation": {
+            "function": "引入问题",
+            "logic": "从多步任务引出任务状态表示的必要性。",
+            "caveat": "这是研究动机示意，不是证明某个真实系统失败的实验。"
+          },
+          "figures": [
+            {
+              "type": "image",
+              "title": "概念总览｜从感知到推理和局部执行",
+              "caption": "从左向右看：感知提供图像与位姿；高层模块理解任务、调用记忆；低层模块执行局部路径。三部分是教学结构，不是某篇论文的精确实现图。",
+              "source": "ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation",
+              "rights_note": "Original project-owned teaching diagram; not empirical evidence",
+              "path": "assets/original-pipeline.svg",
+              "alt": "Three-block educational schematic: perception, reasoning, execution."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "motivation-p2",
+          "english": "The teaching thesis is to separate semantic decision-making from low-level motion execution while maintaining an explicit task queue and feedback loop. This is an illustrative architecture, not a new research claim.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "这份教学示例的核心思想是：将语义决策与低层运动执行分离，同时使用显式子任务队列和反馈循环管理长程任务。这里展示的是便于学习的概念架构，并非新的实验性研究结论。",
+          "source_ref": "ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation",
+          "highlights": [
+            {
+              "text": "separate semantic decision-making from low-level motion execution",
+              "kind": "thesis"
+            },
+            {
+              "text": "illustrative architecture",
+              "kind": "concession"
+            }
+          ],
+          "annotation": {
+            "function": "提出教学论点",
+            "logic": "给出后续机制分解的总体结构。",
+            "caveat": "不要把它看成已验证的论文算法。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "architecture",
+      "title": "02｜机制架构与信息流",
+      "subtitle": "理解指令、维护任务状态、执行安全局部路径。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "architecture-p1",
+          "english": "The pipeline first reads a language instruction and recent observations, then determines the active subtask. A local execution module receives the selected target and returns observations after movement.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "示意架构首先读取语言指令和最近的观测，确定当前正在执行的子任务；局部执行模块接收选定目标，在运动后把新的观测反馈给高层模块。",
+          "source_ref": "ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation",
+          "highlights": [
+            {
+              "text": "pipeline",
+              "kind": "method"
+            },
+            {
+              "text": "active subtask",
+              "kind": "term"
+            }
+          ],
+          "annotation": {
+            "function": "说明信息流",
+            "logic": "解释高层任务管理与局部运动执行的先后依赖。",
+            "caveat": "实际系统还需要明确坐标系、频率以及感知噪声模型。"
+          },
+          "figures": [
+            {
+              "type": "diagram",
+              "title": "任务执行流程｜四个顺序步骤",
+              "caption": "先理解语言，再确定当前子任务，随后形成局部目标，最后根据执行反馈继续判断。此图只表示顺序，不代表存在未展示的分支。",
+              "source": "ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation",
+              "rights_note": "Original project-owned teaching diagram; not empirical evidence",
+              "steps": [
+                {
+                  "title": "读取指令",
+                  "detail": "观察场景与任务目标"
+                },
+                {
+                  "title": "更新队列",
+                  "detail": "确定正在执行的子任务"
+                },
+                {
+                  "title": "生成目标",
+                  "detail": "形成局部可执行航点"
+                },
+                {
+                  "title": "反馈更新",
+                  "detail": "记录新观测并继续决策"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "architecture-p2",
+          "english": "A memory component can retain past observations and task progress. However, memory alone does not guarantee a correct decision; stale or ambiguous observations still require explicit checks.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "记忆模块可以保存过去的观测与任务进度，但有记忆并不意味着一定能够作出正确决策。历史信息可能过时，目标也可能存在歧义，系统仍需要对不确定性进行检查。",
+          "source_ref": "ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation",
+          "highlights": [
+            {
+              "text": "memory component",
+              "kind": "term"
+            },
+            {
+              "text": "memory alone does not guarantee a correct decision",
+              "kind": "concession"
+            }
+          ],
+          "annotation": {
+            "function": "处理局限",
+            "logic": "避免将设计机制直接等同于可靠性保证。",
+            "caveat": "任务完成判断需要可观察证据和失效处理。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "visual-compute",
+      "title": "03｜视觉计算预算示意",
+      "subtitle": "使用明确的设计参数演示如何可视化技术数字，而不是伪造性能实验。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "visual-p1",
+          "english": "A staged token-retention schedule can reduce the amount of visual information sent to later layers. The numbers below are designed for this interface demonstration and do not measure accuracy, safety, or speed.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "逐阶段减少视觉 Token 数量，可以作为说明计算预算分配的简单例子。下图的 100%、75%、50% 和 25% 仅是为了演示阅读器图表功能而设定的比例，不属于真实模型的准确率、速度或安全性数据。",
+          "source_ref": "ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation",
+          "highlights": [
+            {
+              "text": "token-retention schedule",
+              "kind": "method"
+            },
+            {
+              "text": "do not measure accuracy, safety, or speed",
+              "kind": "concession"
+            }
+          ],
+          "annotation": {
+            "function": "解释示例图表",
+            "logic": "展示如何在正文下方直接插入来源明确的图表。",
+            "caveat": "这些数值为界面演示参数，不能被引用为论文实验结果。"
+          },
+          "figures": [
+            {
+              "type": "bar_chart",
+              "title": "设计参数示意｜Token 累计保留比例",
+              "caption": "按顺序看四个阶段的保留比例。图表明确标注“教学示意”，只用于说明保留率变化，不表达实验性能或实际测量结果。",
+              "source": "ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation",
+              "rights_note": "Original project-owned teaching diagram; not empirical evidence",
+              "categories": [
+                "原始",
+                "第一阶段",
+                "第二阶段",
+                "第三阶段"
+              ],
+              "series": [
+                {
+                  "name": "演示设计参数",
+                  "values": [
+                    100,
+                    75,
+                    50,
+                    25
+                  ]
+                }
+              ],
+              "unit": "%",
+              "max_value": 100
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "visual-p2",
+          "english": "Removing visual tokens may save computation, but the relationship between token count and task success requires real evaluation. A design schedule cannot substitute for an ablation study.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "减少视觉 Token 可能降低计算开销，但保留数量与任务成功率之间的关系必须通过真实实验验证。仅有压缩比例的设计表，并不能代替消融实验和精度—效率评估。",
+          "source_ref": "ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation",
+          "highlights": [
+            {
+              "text": "requires real evaluation",
+              "kind": "evidence"
+            }
+          ],
+          "annotation": {
+            "function": "提出证据标准",
+            "logic": "区分方法设计数字与经验性研究结果。",
+            "caveat": "无法从本示例推断任何真实模型的性能。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "evidence",
+      "title": "04｜如何建立论文证据链",
+      "subtitle": "读论文不仅要知道作者做了什么，还要知道证据能证明到哪里。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "evidence-p1",
+          "english": "A credible paper links each central claim to a defined experiment, a known comparison baseline, an explicit metric, and its measurement protocol. Without those details, a number can look compelling but remain hard to interpret.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "可信的论文论证应当把每个核心主张与具体实验、比较基线、评价指标及测量协议联系起来。如果缺少这些信息，一个数字即使看起来很突出，也很难解释其真正含义。",
+          "source_ref": "ORIGINAL, FICTIONAL TEACHING EXAMPLE — no published paper and no empirical evaluation",
+          "highlights": [
+            {
+              "text": "defined experiment",
+              "kind": "evidence"
+            },
+            {
+              "text": "measurement protocol",
+              "kind": "term"
+            }
+          ],
+          "annotation": {
+            "function": "说明证据评价方式",
+            "logic": "从方法描述过渡到结果可信度判断。",
+            "caveat": "本示例没有实际基准结果；不应据此声称任何算法已被验证。"
+          }
+        }
+      ]
+    }
+  ],
+  "comparison": {
+    "title": "架构设计的概念比较（不是实验结果）",
+    "left_label": "只用单次目标的示意系统",
+    "right_label": "维护子任务状态的示意系统",
+    "rows": [
+      {
+        "aspect": "任务表示",
+        "left": "只给出当前目标点",
+        "right": "目标点 + 子任务进度",
+        "change": "增加任务状态概念，未声称实际性能增益"
+      },
+      {
+        "aspect": "历史观测",
+        "left": "可能仅使用当前图像",
+        "right": "可以维护过去的关键观测",
+        "change": "增加记忆接口；需要独立验证其可靠性"
+      },
+      {
+        "aspect": "执行接口",
+        "left": "目标直接进入局部规划",
+        "right": "高层目标 → 独立局部执行",
+        "change": "显式划分职责，不代表安全保证"
+      }
+    ]
+  },
+  "argument_map": [
+    {
+      "stage": "问题",
+      "text": "多步语言任务需要跨时序状态。"
+    },
+    {
+      "stage": "主张",
+      "text": "明确分层认知、状态管理与执行。"
+    },
+    {
+      "stage": "方法",
+      "text": "任务队列、记忆、局部目标和反馈。"
+    },
+    {
+      "stage": "证据要求",
+      "text": "真实指标、明确基线、可靠实验协议。"
+    },
+    {
+      "stage": "边界",
+      "text": "示意图和设计参数不是实验数据。"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Waypoint / 航点",
+      "definition": "导航规划中的一个空间目标位置；不是电机控制指令。"
+    },
+    {
+      "term": "Task queue / 任务队列",
+      "definition": "显式记录等待执行和当前正在执行的子任务。"
+    },
+    {
+      "term": "Memory / 动态记忆",
+      "definition": "保存历史观测、状态和事件的信息机制，仍可能产生过时或错误信息。"
+    },
+    {
+      "term": "Token retention / 保留率",
+      "definition": "保留的视觉 Token 数量占原始 Token 数的比例。"
+    },
+    {
+      "term": "Ablation / 消融实验",
+      "definition": "有控制地去掉或替换模块，以研究其对于性能指标的贡献。"
+    },
+    {
+      "term": "Evidence / 证据",
+      "definition": "能够支持具体科学主张的数据、理论结果或可重复观察。"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "这个演示中，Waypoint 最准确的含义是什么？",
+      "options": [
+        "无人机希望到达的空间目标",
+        "视觉语言模型的全部参数",
+        "电机 PWM 输出"
+      ],
+      "answer_index": 0,
+      "explanation": "Waypoint 是导航目标，不等同于底层电机控制量。"
+    },
+    {
+      "question": "如果图中的 Token 保留率从 100% 降到 25%，能直接断言任务成功率提高吗？",
+      "options": [
+        "可以",
+        "不可以，必须看真实实验指标"
+      ],
+      "answer_index": 1,
+      "explanation": "Token 数量只是设计参数；性能要通过明确协议下的测量验证。"
+    }
+  ]
+}
