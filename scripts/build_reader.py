@@ -66,7 +66,7 @@ def validate_figure(fig: dict[str, Any], ctx: str, asset_root: Path) -> None:
     if not isinstance(fig, dict):
         raise DataError(f"{ctx} must be an object")
     typ = fig.get("type")
-    if typ not in {"image", "diagram", "bar_chart"}:
+    if typ not in {"image", "remote_image", "diagram", "bar_chart"}:
         raise DataError(f"{ctx}: unknown figure type {typ!r}")
     for fld in ("title", "caption", "source", "rights_note"):
         require_text(fig.get(fld), f"{ctx}.{fld}")
@@ -75,6 +75,13 @@ def validate_figure(fig: dict[str, Any], ctx: str, asset_root: Path) -> None:
         require_text(fig.get("alt"), f"{ctx}.alt")
         path = require_text(fig.get("path"), f"{ctx}.path")
         image_path(path, asset_root)
+    elif typ == "remote_image":
+        require_text(fig.get("alt"), f"{ctx}.alt")
+        remote = require_text(fig.get("url"), f"{ctx}.url")
+        if not remote.startswith("https://"):
+            raise DataError(f"{ctx}.url must be HTTPS")
+        safe_url(remote)
+        require_text(fig.get("source_url"), f"{ctx}.source_url")
     elif typ == "diagram":
         steps = fig.get("steps")
         if not isinstance(steps, list) or not (2 <= len(steps) <= 12):
@@ -360,6 +367,12 @@ def render_figure(fig: dict[str, Any], asset_root: Path) -> str:
     if typ == "image":
         visual = f'<img src="{local_data_uri(fig, asset_root)}" alt="{h(fig["alt"])}" loading="lazy">'
         kind = "图片 / 原图或自绘（参见图注）"
+    elif typ == "remote_image":
+        image_url = safe_url(fig["url"])
+        visual = (f'<img src="{image_url}" alt="{h(fig["alt"])}" loading="lazy" '
+                  'decoding="async" referrerpolicy="no-referrer" data-remote-figure="true">'
+                  '<p class="remote-figure-hint">作者原图来自论文网站，显示需联网；如果图片未出现，请点击“查看来源”。</p>')
+        kind = "作者论文原图 · 在线加载（非自绘）"
     elif typ == "diagram":
         visual = diagram_svg(fig["steps"])
         kind = "根据来源重绘的顺序解释图"
@@ -368,8 +381,9 @@ def render_figure(fig: dict[str, Any], asset_root: Path) -> str:
         kind = "根据所列数值绘制的统计图"
     source_link = safe_url(fig.get("source_url", ""))
     source_html = f'<a href="{source_link}" target="_blank" rel="noopener noreferrer">查看来源</a>' if source_link else ""
+    figure_open = '<figure class="figure original-figure" data-source-kind="original">' if typ == "remote_image" else '<figure class="figure">'
     return (
-        '<figure class="figure">'
+        figure_open +
         '<div class="figure-header">'
         f'<strong>{h(fig["title"])}</strong><span class="figure-kind">{h(kind)}</span>'
         '</div>'

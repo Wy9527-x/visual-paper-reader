@@ -1,8 +1,8 @@
-# Pre-release QA — Visual Paper Reader v0.1.0
+# Pre-release QA — Visual Paper Reader
 
 Checked on 2026-12-02 for the source package in this release.
 
-## Results
+## Original v0.1.0 results (author-supplied)
 
 | Check | Result |
 |---|---|
@@ -55,3 +55,23 @@ The following checks were rerun for publication using Python 3.12.13. The browse
 Publication edits add installation, invocation, update and download instructions. The renderer, Skill workflow, assets, tests and MIT license remain as supplied. `MANIFEST.sha256` is refreshed for the published source files.
 
 The existing GitHub Actions workflow tests the standard-library renderer on Python 3.10, 3.11 and 3.12. It does not install PyMuPDF, so its optional PDF crop test is expected to be skipped. Local publication verification includes that test.
+
+## v0.1.1 publication verification — 2026-12-02
+
+Fresh checks use Python 3.12.13, pytest 8.3.5, and optional PyMuPDF 1.24.14. The supplied archive has 47 files and all 46 manifest entries matched before publication edits.
+
+| Check | Result |
+|---|---|
+| `python -m unittest discover -s tests -v` | PASS — 15 tests, including optional PDF cropping |
+| `python -m pytest -q` | PASS — 15 passed; 5 PyMuPDF/SWIG deprecation warnings |
+| `python scripts/validate_skill.py .` | PASS |
+| Demo build and default HTML validation | PASS — 43,698 bytes; refreshed `docs/index.html` |
+| JSON Schema validation | PASS — schema, offline example and remote-image fixture |
+| Remote-image CLI validation with `--min-original-figures 1` | PASS — synthetic test fixture; no claim of real-paper source inspection |
+| Original-figure gate rejection | PASS — rejects the SVG-only demo when a minimum of 1 is required, and rejects a minimum of 2 for the fixture with one marked original |
+
+This release preserves the package's renderer, schema, CSS and test implementation. Publication edits retain the existing installation guide, update version/download links, document `remote_image`, and refresh the demo and manifest.
+
+Known limits: remote figures require internet access. Original-source identity is supplied and checked by the agent; the renderer does not download or authenticate image content. In v0.1.1 the automatic original-figure count covers `remote_image` markers, not embedded local `image` figures, which require a manual provenance check. New remote-image visuals were not browser-tested in this publication pass; the existing screenshots and historical browser checks above are not new v0.1.1 visual test results.
+
+The unchanged CI workflow tests the standard-library path on Python 3.10, 3.11 and 3.12; the optional PDF crop test is skipped there unless PyMuPDF is installed. Local publication tests include it.

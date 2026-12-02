@@ -2,6 +2,13 @@
 
 All notable changes are documented here. Version numbers follow Semantic Versioning where practical.
 
+## [0.1.1] - 2026-12-02
+
+- Add an explicit author-original-figure acceptance gate: a teaching SVG is not an original figure.
+- Add source-attributed `remote_image` type for verified official HTTPS figure links (online-only assets; no copyrighted figures repackaged).
+- Add `--min-original-figures` validation flag and figure-link/source-version QA requirements.
+- Keep the 2.2-approved typography and chapter-inline visual order unchanged.
+
 ## [Unreleased]
 
 - Future platform-specific packaging and additional extraction helpers.

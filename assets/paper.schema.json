@@ -310,7 +310,8 @@
           "enum": [
             "image",
             "diagram",
-            "bar_chart"
+            "bar_chart",
+            "remote_image"
           ]
         },
         "title": {
@@ -385,6 +386,10 @@
         "max_value": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
         }
       },
       "required": [
@@ -436,6 +441,22 @@
             "required": [
               "categories",
               "series"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "remote_image"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "url",
+              "alt",
+              "source_url"
             ]
           }
         }

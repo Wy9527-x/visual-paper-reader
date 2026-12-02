@@ -6,11 +6,11 @@
 
 A reusable, source-grounded **Agent Skill** that transforms academic papers into bilingual, visual, interactive **single-file HTML** readers.
 
-[中文说明](README.zh-CN.md) · [Live demo](https://wy9527-x.github.io/visual-paper-reader/) · [Download v0.1.0](https://github.com/Wy9527-x/visual-paper-reader/releases/tag/v0.1.0) · [Open Agent Skills standard](https://agentskills.io/specification)
+[中文说明](README.zh-CN.md) · [Live demo](https://wy9527-x.github.io/visual-paper-reader/) · [Download v0.1.1](https://github.com/Wy9527-x/visual-paper-reader/releases/tag/v0.1.1) · [Open Agent Skills standard](https://agentskills.io/specification)
 
 </div>
 
-> **v0.1.0 · Public preview.** The author-approved **Visual Paper Reader 2.2** is the design benchmark: compact Apple-inspired editorial layout, English Lora, coordinated Chinese typography, and figures immediately after the text they explain. This repo contains a reusable renderer and an original illustrative demo. It does **not** contain the copyright-protected VLN-AR paper or its unlicensed figures.
+> **v0.1.1 · Public preview.** The author-approved **Visual Paper Reader 2.2** is the design benchmark: compact Apple-inspired editorial layout, English Lora, coordinated Chinese typography, and figures immediately after the text they explain. This repo contains a reusable renderer and an original illustrative demo. It does **not** contain the copyright-protected VLN-AR paper or its unlicensed figures.
 
 ## Why this exists
 
@@ -31,7 +31,7 @@ The [desktop screenshot](assets/preview/desktop.png) and [mobile screenshot](ass
 - **Bilingual close reading:** English **paraphrase or permitted short excerpt** + Chinese academic interpretation + paragraph function / critique.
 - **Reproducible charts:** SVG bar charts use explicitly supplied numbers, units, and sources; no invented metrics.
 - **Method evolution:** distinguish retained, modified, added, removed, and unknown changes between papers.
-- **Single-file HTML:** local images, CSS, and JavaScript are embedded in one file for easy sharing.
+- **Single-file HTML:** local images, CSS, and JavaScript are embedded in one file for easy sharing. Explicitly sourced remote figures require internet access.
 - **Agent Skills compatibility:** one `SKILL.md` with detailed on-demand references and a deterministic offline renderer.
 
 ## Quick start: run the demo without an AI account
@@ -124,7 +124,7 @@ visual-paper-reader/
 
 ## Figures and copyright
 
-Paper figures are **not** automatically free to reproduce. Follow [`references/figures-and-copyright.md`](references/figures-and-copyright.md). Public examples should favor original diagrams and synthetic *clearly-labeled illustrative* content. The builder embeds local images only; it rejects arbitrary network image paths. Original PDF page/figure citations are included as clickable provenance, not as silently distributed third-party content.
+Paper figures are **not** automatically free to reproduce. Follow [`references/figures-and-copyright.md`](references/figures-and-copyright.md). Public examples should favor original diagrams and synthetic *clearly-labeled illustrative* content. The builder embeds local `image` assets and constrains their paths to the input folder. Explicitly declared `remote_image` figures load over HTTPS in the browser and require internet access. Original PDF page/figure citations are included as clickable provenance, not as silently distributed third-party content.
 
 ## Visual design
 
@@ -142,4 +142,10 @@ The 2.2 typography values are intentionally preserved as a design contract, not 
 
 ## Status
 
-v0.1.0 is a tested **scaffold and working renderer**, not a promise of one-click PDF-to-perfect-HTML automation on every host. We welcome reports with reproducible inputs and appropriate reuse permissions.
+v0.1.1 is a tested **scaffold and working renderer**, not a promise of one-click PDF-to-perfect-HTML automation on every host. We welcome reports with reproducible inputs and appropriate reuse permissions.
+
+### Important: original paper figures (v0.1.1)
+
+The Skill now has a mandatory **original-figure audit** distinct from counting explanatory SVG diagrams. Use `type: "remote_image"` with `url`, `source_url`, `alt`, `caption`, `source`, and `rights_note` to show a verified author figure **within its argument paragraph** when redistribution is not authorized. Remote figures are **online-only**; original local crops may instead be embedded with `type: "image"` if rights allow. Run `python3 scripts/validate_reader.py dist/paper.html --min-original-figures 1` (choose a larger minimum to cover all relevant accessible figures). Never claim offline-complete figures if source images are remote.
+
+In v0.1.1, `--min-original-figures` counts original-figure markers emitted for `remote_image` figures. Embedded local `image` figures remain supported but are not counted by this gate. The agent must verify authorship and source links; the renderer does not inspect remote image content.

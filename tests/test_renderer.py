@@ -97,6 +97,36 @@ class ReaderTests(unittest.TestCase):
             target.write_text(target.read_text(encoding='utf-8').replace('href="#overview"', 'href="#missing"', 1), encoding='utf-8')
             self.assertTrue(any('Broken internal anchor' in p for p in validate_html(target)))
 
+
+    def test_verified_remote_original_and_gate(self):
+        from tempfile import TemporaryDirectory
+        data = copy.deepcopy(EXAMPLE_DATA)
+        remote_fig = {
+            "type":"remote_image", "url":"https://arxiv.org/html/2604.05828v2/Fig_1.jpg",
+            "title":"Verified original figure", "alt":"Paper figure 1", "caption":"Inspect the original source.",
+            "source":"Academic manuscript figure 1", "source_url":"https://arxiv.org/html/2604.05828v2",
+            "rights_note":"Copyright belongs to the original authors; externally linked only"
+        }
+        data['sections'][0]['blocks'][0].setdefault('figures', []).insert(0, remote_fig)
+        html = render_document(data, EXAMPLE_DIR)
+        self.assertIn('data-remote-figure="true"', html)
+        self.assertIn('data-source-kind="original"', html)
+        with TemporaryDirectory() as temp:
+            page = Path(temp) / 'remote.html'
+            page.write_text(html, encoding='utf-8')
+            self.assertEqual(validate_html(page, min_original_figures=1), [])
+            self.assertTrue(any('Expected at least' in x for x in validate_html(page, min_original_figures=2)))
+
+    def test_remote_figure_rejects_insecure_urls(self):
+        data = copy.deepcopy(EXAMPLE_DATA)
+        data['sections'][0]['blocks'][0]['figures'][0] = {
+            "type":"remote_image", "url":"http://example.org/image.jpg", "alt":"Figure",
+            "title":"Figure", "caption":"Explanation", "source":"Author", "source_url":"https://example.org/paper",
+            "rights_note":"External only"
+        }
+        with self.assertRaises(DataError):
+            validate_document(data, EXAMPLE_DIR)
+
     def test_machine_readable_schema_is_well_formed(self):
         schema = json.loads((ROOT / 'assets' / 'paper.schema.json').read_text(encoding='utf-8'))
         self.assertEqual(schema['$schema'], 'https://json-schema.org/draft/2020-12/schema')

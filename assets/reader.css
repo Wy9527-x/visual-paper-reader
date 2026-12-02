@@ -121,3 +121,10 @@ mark{color:inherit;border-radius:2px;padding:0 2px}
 @media(max-width:420px){.chinese{font-size:14.5px}.glossary-grid{grid-template-columns:1fr}.argument-grid{grid-template-columns:1fr}.figure-canvas img{max-height:360px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 @media print{.toc,.top-progress,.reading-controls,.zoom-trigger,.quiz-card button,.zoom-dialog{display:none!important}.panel-section,.reading-unit,.figure{break-inside:avoid}body{background:#fff}.main{max-width:none}}
+
+/* Verified externally hosted original paper figures (not included in public packages) */
+.original-figure{border:1px solid #dbe6f2;border-radius:14px;padding:13px;margin:10px 0 20px}
+.original-figure .figure-kind{font-size:10px;color:#0066cc}
+.original-figure .figure-canvas{background:#f5f5f7}
+.original-figure .figure-canvas img{max-height:none;max-width:100%;height:auto}
+.remote-figure-hint{font-size:10px;color:#6e6e73;margin:8px 0 0;line-height:1.55}

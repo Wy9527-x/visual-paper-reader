@@ -16,6 +16,8 @@ class ReaderInspector(HTMLParser):
         self.errors: list[str] = []
         self.figures = 0
         self.inline_images = 0
+        self.remote_images = 0
+        self.original_figures = 0
         self.sections = 0
         self.inline_css = 0
         self.inline_scripts = 0
@@ -44,14 +46,18 @@ class ReaderInspector(HTMLParser):
                 self.anchor_links.append(url[1:])
         if tag == 'img':
             src = attrs_dict.get('src', '') or ''
-            if not src.startswith('data:image/'):
-                self.errors.append('Image is not inlined as a data URI')
-            else:
+            if src.startswith('data:image/'):
                 self.inline_images += 1
+            elif src.startswith('https://') and attrs_dict.get('data-remote-figure') == 'true':
+                self.remote_images += 1
+            else:
+                self.errors.append('Image is neither an inlined data URI nor an explicitly labeled HTTPS original')
         if tag == 'iframe':
             self.errors.append('Iframe is not supported in the offline standalone renderer')
         if 'figure' in classes and tag == 'figure':
             self.figures += 1
+            if attrs_dict.get('data-source-kind') == 'original':
+                self.original_figures += 1
             if not any('reading-unit' in node_classes for _, node_classes in self._stack):
                 self.errors.append('Figure is not nested beneath its explanatory paragraph')
         if tag not in ('meta', 'link', 'input', 'img', 'br', 'hr', 'source', 'area', 'base', 'embed', 'wbr'):
@@ -64,7 +70,7 @@ class ReaderInspector(HTMLParser):
                 return
 
 
-def validate_html(path: Path) -> list[str]:
+def validate_html(path: Path, min_original_figures: int = 0) -> list[str]:
     contents = path.read_text(encoding='utf-8')
     inspector = ReaderInspector()
     inspector.feed(contents)
@@ -89,6 +95,8 @@ def validate_html(path: Path) -> list[str]:
         errors.append('No Visual Paper Reader identity found')
     if not inspector.figures:
         errors.append('No section-inline diagrams/figures were found: visual learning is missing')
+    if inspector.original_figures < min_original_figures:
+        errors.append(f'Expected at least {min_original_figures} author-original figure(s), found {inspector.original_figures}')
     if '<p class="chinese">' not in contents:
         errors.append('No Chinese interpretation paragraphs were found')
     if '<p class="english">' not in contents:
@@ -99,9 +107,10 @@ def validate_html(path: Path) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description='Validate a generated Visual Paper Reader HTML file')
     parser.add_argument('file', type=Path)
+    parser.add_argument('--min-original-figures', type=int, default=0, help='Fail if the HTML contains fewer author-original figures than this')
     args = parser.parse_args()
     try:
-        errors = validate_html(args.file)
+        errors = validate_html(args.file, min_original_figures=max(0,args.min_original_figures))
     except OSError as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return 1
@@ -109,7 +118,8 @@ def main() -> int:
         for err in errors:
             print(f'FAIL: {err}', file=sys.stderr)
         return 1
-    print(f'PASS: standalone HTML structure, links, inlined figures and assets: {args.file}')
+    print(f'PASS: HTML structure and figure provenance: {args.file}')
+    print('NOTE: explicitly sourced remote_original figures (if present) require internet connectivity')
     return 0
 
 

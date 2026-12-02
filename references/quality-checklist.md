@@ -4,7 +4,9 @@
 
 - [ ] Source version and metadata checked for each paper.
 - [ ] All figures inspected and mapped to their correct argument paragraphs.
-- [ ] Each original figure has correct number/page, caption, source, and rights note.
+- [ ] **Original figure count audited independently of SVG/diagram count.** Source-backed paper readers must display original figures for accessible relevant method/results content; SVG-only does not pass.
+- [ ] Each original figure has correct **source version** (arXiv / published), verified image URL or crop, number/page, caption, source, and rights note.
+- [ ] Any omitted original figure has a documented reason; lack of source access must not be silently described as complete visual coverage.
 - [ ] Original figure vs. redrawn schematic vs. illustrative image labeled.
 - [ ] All empirical numbers preserve dataset, denominator, units and comparison baseline.
 - [ ] Unknown/inaccessible source material explicitly noted; nothing invented.
@@ -28,4 +30,5 @@
 - [ ] `python3 scripts/validate_reader.py dist/demo.html` succeeds.
 - [ ] Open at desktop ~1365x900 and mobile ~390x844; check overflow/legibility.
 - [ ] Sticky navigation, section anchors, image dialog, language mode and quiz work by keyboard and mouse.
-- [ ] No remote network required for diagram/figure assets or scripts; no private PDF baked into public output.
+- [ ] Local diagrams/scripts operate offline; externally hosted original `remote_image` requires internet and has a visible source link. No copyright-protected PDF re-uploaded to public examples.
+- [ ] Run `python3 scripts/validate_reader.py paper.html --min-original-figures 1` for sourced papers where original figures are accessible; set higher count based on the source-figure map.

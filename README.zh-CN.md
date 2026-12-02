@@ -2,7 +2,7 @@
 
 **把论文变成容易理解的图文知识体系，而不是简单地把英文翻译成中文。**
 
-[English README](README.md) · [在线演示](https://wy9527-x.github.io/visual-paper-reader/) · [下载 v0.1.0](https://github.com/Wy9527-x/visual-paper-reader/releases/tag/v0.1.0) · [离线示例页面](docs/index.html)
+[English README](README.md) · [在线演示](https://wy9527-x.github.io/visual-paper-reader/) · [下载 v0.1.1](https://github.com/Wy9527-x/visual-paper-reader/releases/tag/v0.1.1) · [离线示例页面](docs/index.html)
 
 ## 实际页面预览
 
@@ -95,4 +95,10 @@ git -C ~/.agents/skills/visual-paper-reader pull --ff-only
 
 ## 开源阶段
 
-当前是 **v0.1.0 预览版**：具备一个可运行、可校验的初始生成系统和示例。后续可以增加更强的 PDF 图表定位、受控翻译和多平台自动安装，但不应把这些视为本版本已交付能力。
+当前是 **v0.1.1 预览版**：具备一个可运行、可校验的初始生成系统和示例。后续可以增加更强的 PDF 图表定位、受控翻译和多平台自动安装，但不应把这些视为本版本已交付能力。
+
+### 论文原图的强制检查（v0.1.1）
+
+真正的作者原图与自绘 SVG 分开计数。已有可访问的论文原图时，必须放在对应解释段落下面，不能用教学重绘代替。若版权不允许打包图片，可使用 `remote_image` + 已核实的 HTTPS 原始图片链接，**查看原图需要联网**。运行 `python3 scripts/validate_reader.py dist/paper.html --min-original-figures 1`，并按照具体论文提高验收数量。
+
+本版 `--min-original-figures` 统计 `remote_image` 生成的原图标记；本地 `image` 仍支持内嵌，但暂不计入该检查。图片是否确为作者原图、链接能否访问，需要执行 Skill 的 AI 核实，渲染器不会自动鉴别来源。
