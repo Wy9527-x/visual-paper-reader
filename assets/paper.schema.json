@@ -72,6 +72,59 @@
               "label"
             ]
           }
+        },
+        "overview_details": {
+          "type": "object",
+          "required": [
+            "research_problem",
+            "core_idea",
+            "system_pipeline",
+            "how_to_read",
+            "contributions",
+            "evidence",
+            "boundaries"
+          ],
+          "properties": {
+            "research_problem": {
+              "$ref": "#/$defs/nonempty"
+            },
+            "core_idea": {
+              "$ref": "#/$defs/nonempty"
+            },
+            "system_pipeline": {
+              "$ref": "#/$defs/nonempty"
+            },
+            "how_to_read": {
+              "$ref": "#/$defs/nonempty"
+            },
+            "contributions": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/nonempty"
+              }
+            },
+            "evidence": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/nonempty"
+              }
+            },
+            "boundaries": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/nonempty"
+              }
+            }
+          }
+        },
+        "overview_figures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/figure"
+          }
         }
       },
       "required": [
@@ -215,6 +268,33 @@
           "explanation"
         ]
       }
+    },
+    "conclusion": {
+      "type": "object",
+      "required": [
+        "paragraphs",
+        "strongest_evidence",
+        "weakest_evidence",
+        "research_insights"
+      ],
+      "properties": {
+        "paragraphs": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "$ref": "#/$defs/nonempty"
+          }
+        },
+        "strongest_evidence": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "weakest_evidence": {
+          "$ref": "#/$defs/nonempty"
+        },
+        "research_insights": {
+          "$ref": "#/$defs/nonempty"
+        }
+      }
     }
   },
   "$defs": {
@@ -293,6 +373,32 @@
           "items": {
             "$ref": "#/$defs/figure"
           }
+        },
+        "equations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "latex",
+              "label",
+              "explanation",
+              "source_ref"
+            ],
+            "properties": {
+              "latex": {
+                "$ref": "#/$defs/nonempty"
+              },
+              "label": {
+                "$ref": "#/$defs/nonempty"
+              },
+              "explanation": {
+                "$ref": "#/$defs/nonempty"
+              },
+              "source_ref": {
+                "$ref": "#/$defs/nonempty"
+              }
+            }
+          }
         }
       },
       "required": [
@@ -311,7 +417,8 @@
             "image",
             "diagram",
             "bar_chart",
-            "remote_image"
+            "remote_image",
+            "paper_page"
           ]
         },
         "title": {
@@ -390,6 +497,10 @@
         "url": {
           "type": "string",
           "pattern": "^https://"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
         }
       },
       "required": [
@@ -457,6 +568,21 @@
               "url",
               "alt",
               "source_url"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "paper_page"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "url",
+              "page"
             ]
           }
         }

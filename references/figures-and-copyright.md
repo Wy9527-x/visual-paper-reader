@@ -41,4 +41,4 @@ python3 scripts/extract_figures.py --pdf local-paper.pdf --manifest figures.json
 - Coordinates are `[x0,y0,x1,y1]` normalized to `[0,1]`, where origin is top-left, and `x1>x0`, `y1>y0`.
 - The crop helper does not locate figures or establish reuse permission: inspect the PDF page and supply boxes manually.
 - Keep extracted images in your local/private project until you have confirmed reuse rights.
-- The `image` type embeds local files as data URIs, including SVG images, and rejects paths escaping the input folder or remote URLs. Use the explicit `remote_image` type for a verified HTTPS author-original figure link; the browser requires internet access to display it. Source and rights checks remain the agent's responsibility.
+- The generator embeds local image files as data URIs, including SVG images, but rejects paths escaping the input folder and remote image URLs.

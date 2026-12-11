@@ -14,7 +14,7 @@ $INLINE_CSS
 <header class="site-header">
   <div class="top-progress" aria-hidden="true"><span id="read-progress"></span></div>
   <div class="header-inner">
-    <div class="product-line"><span class="product-dot"></span> Visual Paper Reader <span class="product-version">v0.1.0</span></div>
+    <div class="product-line"><span class="product-dot"></span> Visual Paper Reader <span class="product-version">v0.2.0</span></div>
     <h1>$TITLE</h1>
     <p class="subtitle">$SUBTITLE</p>
     <div class="meta">$META_LINE</div>
@@ -36,6 +36,7 @@ $INLINE_CSS
   $GLOSSARY_SECTION
   $ARGUMENT_SECTION
   $QUIZ_SECTION
+  $CONCLUSION_SECTION
   <footer class="footer">
     <strong>Visual Paper Reader</strong>
     <p>原创代码与模板按 MIT 许可证开源；论文内容、原始图表及外部文献遵循各自的版权许可。</p>
@@ -44,6 +45,8 @@ $INLINE_CSS
 </main>
 <dialog id="zoom-dialog" class="zoom-dialog" aria-label="放大查看图解"><form method="dialog"><button class="zoom-close" aria-label="关闭放大窗口">关闭 ×</button></form><div class="zoom-body"></div></dialog>
 <script>
+window.MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']], processEscapes: true}, svg: {fontCache:'global'}, options:{enableMenu:false}};
+$MATH_JS
 $INLINE_JS
 </script>
 </body>

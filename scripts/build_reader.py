@@ -66,7 +66,7 @@ def validate_figure(fig: dict[str, Any], ctx: str, asset_root: Path) -> None:
     if not isinstance(fig, dict):
         raise DataError(f"{ctx} must be an object")
     typ = fig.get("type")
-    if typ not in {"image", "remote_image", "diagram", "bar_chart"}:
+    if typ not in {"image", "remote_image", "diagram", "bar_chart", "paper_page"}:
         raise DataError(f"{ctx}: unknown figure type {typ!r}")
     for fld in ("title", "caption", "source", "rights_note"):
         require_text(fig.get(fld), f"{ctx}.{fld}")
@@ -82,6 +82,14 @@ def validate_figure(fig: dict[str, Any], ctx: str, asset_root: Path) -> None:
             raise DataError(f"{ctx}.url must be HTTPS")
         safe_url(remote)
         require_text(fig.get("source_url"), f"{ctx}.source_url")
+    elif typ == "paper_page":
+        url = require_text(fig.get("url"), f"{ctx}.url")
+        if not url.startswith("https://"):
+            raise DataError(f"{ctx}.url must be HTTPS")
+        safe_url(url)
+        page = fig.get("page")
+        if type(page) is not int or not (1 <= page <= 999):
+            raise DataError(f"{ctx}.page must be a positive integer")
     elif typ == "diagram":
         steps = fig.get("steps")
         if not isinstance(steps, list) or not (2 <= len(steps) <= 12):
@@ -144,6 +152,21 @@ def image_path(path_string: str, asset_root: Path) -> Path:
     return target
 
 
+
+def validate_equation(eq: dict[str, Any], ctx: str) -> None:
+    if not isinstance(eq, dict):
+        raise DataError(f"{ctx} must be an object")
+    latex = require_text(eq.get("latex"), f"{ctx}.latex")
+    for banned in ("\\href", "\\html", "\\style", "\\class", "\\require", "\\includegraphics", "\\write", "\\input"):
+        if banned in latex:
+            raise DataError(f"{ctx} contains disallowed LaTeX content: {banned}")
+    if len(latex)>5000:
+        raise DataError(f"{ctx}.latex exceeds length limit")
+    require_text(eq.get("label"), f"{ctx}.label")
+    require_text(eq.get("explanation"), f"{ctx}.explanation")
+    require_text(eq.get("source_ref"), f"{ctx}.source_ref")
+
+
 def validate_document(data: Any, asset_root: Path) -> None:
     if not isinstance(data, dict):
         raise DataError("Top-level JSON must be an object")
@@ -159,6 +182,20 @@ def validate_document(data: Any, asset_root: Path) -> None:
         optional_text(meta.get(field, ""))
     for field in ("context", "limitations"):
         optional_text(summary.get(field, ""))
+    if "overview_details" in summary:
+        overview=summary["overview_details"]
+        if not isinstance(overview,dict):
+            raise DataError("summary.overview_details must be an object")
+        for field in ("research_problem", "core_idea", "system_pipeline", "how_to_read"):
+            require_text(overview.get(field), f"summary.overview_details.{field}")
+        for key in ("contributions", "evidence", "boundaries"):
+            items=overview.get(key,[])
+            if not isinstance(items,list) or not items:
+                raise DataError(f"summary.overview_details.{key} must be a nonempty list")
+            for j,item in enumerate(items):
+                require_text(item,f"summary.overview_details.{key}[{j}]")
+    for i, fig in enumerate(summary.get("overview_figures", [])):
+        validate_figure(fig, f"summary.overview_figures[{i}]", asset_root)
     metrics = summary.get("metrics", [])
     if not isinstance(metrics, list) or len(metrics) > 8:
         raise DataError("summary.metrics must be a list of 0..8 items")
@@ -212,11 +249,24 @@ def validate_document(data: Any, asset_root: Path) -> None:
                 raise DataError(f"{ctx}.annotation must be an object")
             for fld in ("function", "logic", "caveat"):
                 optional_text(ann.get(fld, ""))
+            for k,eq in enumerate(block.get("equations", [])):
+                validate_equation(eq, f"{ctx}.equations[{k}]")
             figures = block.get("figures", [])
             if not isinstance(figures, list):
                 raise DataError(f"{ctx}.figures must be an array")
             for k, fig in enumerate(figures):
                 validate_figure(fig, f"{ctx}.figures[{k}]", asset_root)
+    if "conclusion" in data:
+        conclusion=data["conclusion"]
+        if not isinstance(conclusion,dict):
+            raise DataError("conclusion must be an object")
+        paragraphs=conclusion.get("paragraphs",[])
+        if not isinstance(paragraphs,list) or len(paragraphs)<3:
+            raise DataError("conclusion.paragraphs requires at least three detailed paragraphs")
+        for i,paragraph in enumerate(paragraphs):
+            require_text(paragraph,f"conclusion.paragraphs[{i}]")
+        for name in ("strongest_evidence","weakest_evidence","research_insights"):
+            require_text(conclusion.get(name),f"conclusion.{name}")
     for i, entry in enumerate(data.get("argument_map", [])):
         if not isinstance(entry, dict):
             raise DataError(f"argument_map[{i}] must be an object")
@@ -373,6 +423,13 @@ def render_figure(fig: dict[str, Any], asset_root: Path) -> str:
                   'decoding="async" referrerpolicy="no-referrer" data-remote-figure="true">'
                   '<p class="remote-figure-hint">作者原图来自论文网站，显示需联网；如果图片未出现，请点击“查看来源”。</p>')
         kind = "作者论文原图 · 在线加载（非自绘）"
+    elif typ == "paper_page":
+        doc_url = safe_url(fig["url"])
+        page = fig["page"]
+        visual = (f'<div class="paper-source-preview"><iframe data-source-paper-page="true" loading="lazy" '
+                  f'title="{h(fig["title"])}" src="{doc_url}#page={page}&zoom=page-fit"></iframe>'
+                  f'<p>这是原论文 PDF 第 {page} 页的在线预览。无法加载时请点击下方「查看来源」。</p></div>')
+        kind="原论文 PDF 页 · 在线核对"
     elif typ == "diagram":
         visual = diagram_svg(fig["steps"])
         kind = "根据来源重绘的顺序解释图"
@@ -396,6 +453,22 @@ def render_figure(fig: dict[str, Any], asset_root: Path) -> str:
     )
 
 
+
+def render_equations(equations: list[dict[str,Any]]) -> str:
+    if not equations:
+        return ""
+    out=[]
+    for eq in equations:
+        latex=h(eq["latex"])
+        out.append('<div class="equation-card" data-latex-equation="true">'
+                   f'<div class="equation-top"><strong>论文公式 {h(eq["label"])}</strong><span>{h(eq["source_ref"])}</span></div>'
+                   f'<div class="equation-display">\\[{latex}\\]</div>'
+                   f'<p class="equation-explainer">{h(eq["explanation"])}</p>'
+                   f'<details><summary>查看 LaTeX 源码</summary><pre class="latex-source">{latex}</pre></details>'
+                   '</div>')
+    return '<div class="equation-list" aria-label="原文 LaTeX 公式">'+''.join(out)+'</div>'
+
+
 def render_paragraph(block: dict[str, Any], asset_root: Path) -> str:
     english_type = block.get("english_type", "analytical_paraphrase")
     label = "EN · ANALYTICAL PARAPHRASE" if english_type == "analytical_paraphrase" else "EN · LICENSED EXCERPT"
@@ -407,6 +480,7 @@ def render_paragraph(block: dict[str, Any], asset_root: Path) -> str:
             cls = "annotation-group caveat" if key == "caveat" else "annotation-group"
             pieces.append(f'<div class="{cls}"><b>{title}</b><p>{h(annotation[key])}</p></div>')
     annotation_html = '<aside class="annotation"><div class="annotation-title">ACADEMIC NOTE</div>' + "".join(pieces or ['<p class="annotation-group">保留原有段落的论证角色，未追加无根据的批评。</p>']) + '</aside>'
+    equation_html = render_equations(block.get("equations", []))
     figure_html = ""
     if block.get("figures"):
         figure_html = '<div class="inline-figures" aria-label="与上述文字对应的图解">' + ''.join(render_figure(fig, asset_root) for fig in block["figures"]) + '</div>'
@@ -415,7 +489,7 @@ def render_paragraph(block: dict[str, Any], asset_root: Path) -> str:
         '<div class="reading-pair"><div class="bilingual">'
         f'<div class="en-pane"><div class="pane-label"><span>{label}</span><span class="source-ref">{h(block["source_ref"])}</span></div><p class="english">{english}</p></div>'
         f'<div class="zh-pane"><div class="pane-label">中文学术意译 · CHINESE INTERPRETATION</div><p class="chinese">{h(block["chinese"])}</p></div>'
-        f'</div>{annotation_html}</div>{figure_html}</article>'
+        f'</div>{annotation_html}</div>{equation_html}{figure_html}</article>'
     )
 
 
@@ -423,13 +497,25 @@ def section_header(idx: int, section: dict[str, Any]) -> str:
     return f'<div class="section-head"><div class="kicker">{idx:02d} · PAPER READING</div><h2>{h(section["title"])}</h2><p>{h(section.get("subtitle", ""))}</p></div>'
 
 
-def render_summary(data: dict[str, Any]) -> str:
+def render_summary(data: dict[str, Any], asset_root: Path) -> str:
     summary = data["summary"]
     side = "".join(
         f'<div class="metric"><strong>{h(item["value"])}</strong><span>{h(item["label"])}</span><small>{h(item.get("note", ""))}</small></div>'
         for item in summary.get("metrics", [])
     )
     metrics = f'<div class="metric-row">{side}</div>' if side else ""
+    overview=summary.get("overview_details", {})
+    deep=""
+    if overview:
+        sections=[("研究问题：为什么做",overview["research_problem"]),("核心方法：怎样解决",overview["core_idea"]),
+                  ("运行过程：从输入到飞行",overview["system_pipeline"]),("阅读路线：建议先看什么",overview["how_to_read"])]
+        chapters=''.join(f'<article class="overview-story"><h3>{h(k)}</h3><p>{h(v)}</p></article>' for k,v in sections)
+        lists=''
+        for label,key in (("核心贡献","contributions"),("主要证据","evidence"),("阅读边界","boundaries")):
+            lis=''.join(f'<li>{h(x)}</li>' for x in overview[key])
+            lists+=f'<div class="overview-list"><h3>{label}</h3><ul>{lis}</ul></div>'
+        deep=f'<div class="overview-long"><div class="overview-story-grid">{chapters}</div><div class="overview-list-grid">{lists}</div></div>'
+    overview_figures=''.join(render_figure(fig, asset_root) for fig in summary.get("overview_figures",[]))
     return (
         '<section id="overview" class="panel-section">'
         '<div class="summary-hero">'
@@ -438,7 +524,7 @@ def render_summary(data: dict[str, Any]) -> str:
         '<div class="summary-side"><h3>阅读时应注意</h3>'
         f'<p>{h(summary.get("limitations", "") or "阅读方法与结果时，请同时检查图表来源、实验条件及失效边界。")}</p>'
         '<p>先看架构与图解，再读英中逐段批注。</p></div></div>'
-        f'{metrics}</section>'
+        f'{metrics}{deep}{overview_figures}</section>'
     )
 
 
@@ -482,6 +568,23 @@ def render_optional_sections(data: dict[str, Any]) -> dict[str, str]:
     return result
 
 
+
+def render_conclusion(data:dict[str,Any])->str:
+    c=data.get("conclusion")
+    if not c:
+        return ""
+    paras=''.join(f'<p>{h(p)}</p>' for p in c["paragraphs"])
+    return ('<section class="panel-section extended-conclusion" id="conclusion">'
+        '<div class="section-head"><div class="kicker">DETAILED FINAL SYNTHESIS</div><h2>论文完整总结与研究判断</h2>'
+        '<p>回收问题、方法、实验、失败边界与可迁移的研究思想。</p></div>'
+        f'<div class="conclusion-essay">{paras}</div>'
+        '<div class="conclusion-judgment">'
+        f'<article><h3>最有说服力的证据</h3><p>{h(c["strongest_evidence"])}</p></article>'
+        f'<article><h3>最重要的不足</h3><p>{h(c["weakest_evidence"])}</p></article>'
+        f'<article><h3>可延伸的研究方向</h3><p>{h(c["research_insights"])}</p></article>'
+        '</div></section>')
+
+
 def render_document(data: dict[str, Any], input_dir: Path) -> str:
     validate_document(data, input_dir)
     meta = data["meta"]
@@ -499,9 +602,12 @@ def render_document(data: dict[str, Any], input_dir: Path) -> str:
         blocks = "".join(render_paragraph(block, input_dir) for block in section["blocks"])
         section_html.append(f'<section class="panel-section" id="{h(section["id"])}">{section_header(i,section)}{blocks}</section>')
     opt = render_optional_sections(data)
+    conclusion_html=render_conclusion(data)
     for key, link_name in (("comparison", "版本比较"), ("glossary", "术语"), ("argument", "论证总览"), ("quiz", "自测")):
         if opt[key]:
             nav.append(f'<a href="#{key}">{link_name}</a>')
+    if conclusion_html:
+        nav.append('<a href="#conclusion">详细总结</a>')
     meta_bits = [meta.get("authors", ""), meta.get("year", ""), meta.get("document_type", "")]
     meta_url = safe_url(meta.get("source_url", ""))
     line = ''.join(f'<span>{h(bit)}</span>' for bit in meta_bits if bit)
@@ -524,12 +630,14 @@ def render_document(data: dict[str, Any], input_dir: Path) -> str:
         META_LINE=line,
         SOURCE_NOTICE=h(source_notice),
         NAV_LINKS=''.join(nav),
-        SUMMARY_SECTION=render_summary(data),
+        SUMMARY_SECTION=render_summary(data,input_dir),
         MAIN_SECTIONS=''.join(section_html),
         COMPARISON_SECTION=opt['comparison'],
         GLOSSARY_SECTION=opt['glossary'],
         ARGUMENT_SECTION=opt['argument'],
         QUIZ_SECTION=opt['quiz'],
+        CONCLUSION_SECTION=conclusion_html,
+        MATH_JS=(ROOT / 'assets' / 'vendor' / 'mathjax-tex-svg.js').read_text(encoding='utf-8').replace('</script', '<\\/script'),
         INLINE_CSS=css,
         INLINE_JS=js,
     )

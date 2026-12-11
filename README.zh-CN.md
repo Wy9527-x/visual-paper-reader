@@ -2,7 +2,7 @@
 
 **把论文变成容易理解的图文知识体系，而不是简单地把英文翻译成中文。**
 
-[English README](README.md) · [在线演示](https://wy9527-x.github.io/visual-paper-reader/) · [下载 v0.1.1](https://github.com/Wy9527-x/visual-paper-reader/releases/tag/v0.1.1) · [离线示例页面](docs/index.html)
+[English README](README.md) · [离线示例页面](docs/index.html) · [第一次发布 GitHub 教程](docs/github-first-publish.zh-CN.md)
 
 ## 实际页面预览
 
@@ -53,36 +53,6 @@ Agent 需要遵循 `references/schema.md` 形成 `paper.json`，再运行生成�
 
 ## 如何安装 Skill？
 
-### 在 Codex 中使用（macOS / Linux）
-
-把整个仓库克隆到 Codex 的用户 Skill 目录，即可在不同项目中使用：
-
-```bash
-mkdir -p ~/.agents/skills
-git clone https://github.com/Wy9527-x/visual-paper-reader.git \
-  ~/.agents/skills/visual-paper-reader
-```
-
-安装后，在 Codex 中附上论文 PDF，并输入：
-
-```text
-$visual-paper-reader 请精读这篇论文，核验原图与实验数据，生成中英对照、带中文批注的单文件 HTML。每张解释图放在对应文字下方，并注明来源与页码。
-```
-
-Codex 会自动发现新增 Skill；如果没有出现，重启 Codex。也可以直接对 Codex 说：
-
-> 请用 $skill-installer 安装 GitHub 仓库 Wy9527-x/visual-paper-reader 的根目录（路径为 .），Skill 名称设为 visual-paper-reader。
-
-保持安装目录没有未提交修改时，可用下面的命令更新：
-
-```bash
-git -C ~/.agents/skills/visual-paper-reader pull --ff-only
-```
-
-安装位置与发现规则见 [Codex 官方文档](https://learn.chatgpt.com/docs/build-skills)。生成器需要 Python 3.10 或更高版本；仅渲染示例不需要 API Key。
-
-### 其他 AI 平台
-
 不同 AI 平台的安装方法不完全相同。Agent Skills 标准只统一**Skill 文件格式**，不保证所有产品接受同一个安装命令。请参见 [`references/platform-compatibility.md`](references/platform-compatibility.md)。
 
 ## 首次上传 GitHub 的流程
@@ -95,10 +65,21 @@ git -C ~/.agents/skills/visual-paper-reader pull --ff-only
 
 ## 开源阶段
 
-当前是 **v0.1.1 预览版**：具备一个可运行、可校验的初始生成系统和示例。后续可以增加更强的 PDF 图表定位、受控翻译和多平台自动安装，但不应把这些视为本版本已交付能力。
+当前是 **v0.1.0 预览版**：具备一个可运行、可校验的初始生成系统和示例。后续可以增加更强的 PDF 图表定位、受控翻译和多平台自动安装，但不应把这些视为本版本已交付能力。
 
 ### 论文原图的强制检查（v0.1.1）
 
 真正的作者原图与自绘 SVG 分开计数。已有可访问的论文原图时，必须放在对应解释段落下面，不能用教学重绘代替。若版权不允许打包图片，可使用 `remote_image` + 已核实的 HTTPS 原始图片链接，**查看原图需要联网**。运行 `python3 scripts/validate_reader.py dist/paper.html --min-original-figures 1`，并按照具体论文提高验收数量。
 
-本版 `--min-original-figures` 统计 `remote_image` 生成的原图标记；本地 `image` 仍支持内嵌，但暂不计入该检查。图片是否确为作者原图、链接能否访问，需要执行 Skill 的 AI 核实，渲染器不会自动鉴别来源。
+## 0.2 新版：详细论文总览、完整总结与 LaTeX 公式
+
+从 v0.2.0 开始，新论文示例应填写 `summary.overview_details` 和 `summary.overview_figures`，让读者在精读前理解论文研究问题、创新方法、运行机制、主要证据和论文结构；末尾填写 `conclusion.paragraphs`（至少三段）及证据强弱分析。请将论文的所有编号公式录入 `blocks[].equations`，使用内嵌 MathJax SVG 渲染，原始 LaTeX 代码可在页面展开。
+
+以真实 FlyCo 论文数据为例：
+
+```bash
+python3 scripts/build_reader.py --input examples/flyco/paper.json --output dist/flyco.html
+python3 scripts/validate_reader.py dist/flyco.html --min-original-figures 4 --require-detailed-overview --require-final-summary --min-equations 34
+```
+
+**注意**：项目只链接原论文原始图片的第三方在线镜像，不在 MIT 项目中重新分发 FlyCo 的代码或原始图像。离线可显示全部 LaTeX、自绘流程图和重绘统计图；原图需联网才能加载，打开失败时请点「查看来源」。

@@ -7,3 +7,8 @@
 - **Apple**: "Apple-inspired" denotes a restrained editorial visual aesthetic. This repository is not affiliated with, sponsored, or endorsed by Apple and does not bundle Apple's proprietary fonts or trademarks.
 
 Third-party academic papers, figures, PDFs, and images are NOT covered by this repository's MIT license. Obtain independent permission or use source-linked material under applicable terms.
+
+
+## MathJax SVG renderer
+
+This repository bundles `assets/vendor/mathjax-tex-svg-full.js` from MathJax 3 (`mathjax-full`). MathJax is distributed under the Apache License 2.0; the upstream license is included in `assets/vendor/MATHJAX_LICENSE.txt`. The renderer embeds the MathJax script into generated standalone HTML to typeset LaTeX offline.

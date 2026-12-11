@@ -1,0 +1,1737 @@
+{
+  "meta": {
+    "title": "FlyCo: Foundation Model-Empowered Drones for Autonomous 3D Structure Scanning in Open-World Environments",
+    "subtitle": "Visual Paper Reader 0.2 · 详细总览 / 原图对照 / 双语技术批注 / 全部编号公式 / 论文完整总结",
+    "authors": "Chen Feng · Guiyong Zheng · Tengkai Zhuang · Yongqian Wu · Fangzhan He · Haojia Li · Juepeng Zheng · Shaojie Shen · Boyu Zhou",
+    "year": "2026",
+    "document_type": "arXiv:2601.07558 v1 · research preprint · 34 pages",
+    "source_url": "https://arxiv.org/abs/2601.07558"
+  },
+  "summary": {
+    "thesis": "只用文字与少量点击指定建筑，无人机怎样在未知环境里“认准它、补出背面、拍得完整又安全”？",
+    "context": "FlyCo 通过感知—预测—规划闭环把基础模型的语义理解与结构先验变成可执行的三维覆盖飞行，重点解决目标指认、未知表面前瞻和长程效率。",
+    "limitations": "论文示例以静态建筑目标为主，且大规模表面预测不在机载 Jetson NX 上而是在地面 RTX4060 运行，需 4G。所有图表按原始论文报告值展示，英文栏是分析性改写。",
+    "metrics": [
+      {
+        "value": "3",
+        "label": "系统主要模块",
+        "note": "Perception / Prediction / Planning"
+      },
+      {
+        "value": "70K",
+        "label": "三维训练资产",
+        "note": "约 70,000 个模型"
+      },
+      {
+        "value": "2048",
+        "label": "预测输出点",
+        "note": "推理后自适应增密"
+      },
+      {
+        "value": "79/80",
+        "label": "仿真任务成功",
+        "note": "四场景各 20 次"
+      },
+      {
+        "value": "20 Hz",
+        "label": "局部规划频率",
+        "note": "全局规划 1 Hz"
+      },
+      {
+        "value": "4G",
+        "label": "地面预测链路",
+        "note": "RTX4060 不在机载"
+      }
+    ],
+    "overview_details": {
+      "research_problem": "假设你给无人机一句话“只扫描山谷里的古堡入口”，却不提供城堡的三维模型、精确边界框或周围地图。传统网格飞行会拍很多无关区域；先粗扫再精扫要额外飞一趟；纯局部探索则可能在看不见结构背面时绕远路。FlyCo 要解决的不是一般建图，而是“在未知、杂乱的开放环境中，基于低成本的人类意图，完成指定三维结构的覆盖式扫描”。同时要求扫描完整、飞行时间短、障碍安全、且无需飞行途中人为干预。",
+      "core_idea": "作者没有把基础模型直接训练成控制电机的端到端大策略，而是分工明确：基础模型用来“认出指定目标”和“猜测尚未看到的表面”；传统几何规划则负责“从哪里观察能看全”与“如何安全地飞过去”。最关键的中间桥梁是预测出的完整三维表面：它允许全局覆盖规划提前考虑建筑背面，而不必靠盲目探索慢慢发现。新观测又会纠正分割和预测，形成持续闭环。",
+      "system_pipeline": "任务开始时，人提供一句文字描述与初始相机画面上的少量点击或一个粗略二维框。感知模块用轻量 SAM2 分割图像，并用 Livox Mid-360 点云聚类及几何投影纠正视觉漂移；Fast-LIO2 提供定位，OGM/ESDF 维护目标与障碍。预测模块融合部分点云、选出的 RGB 图像、相机姿态和文字，利用冻结的 DINO 与 SigLIP、可训练 PointNet++ 和交替注意力预测结构剩余的三维表面，再自适应增密并生成网格。全局规划器据此分配相机观察视点与访问顺序，局部规划器根据新障碍以更高频率优化安全轨迹，执行后重复这一循环。",
+      "how_to_read": "建议先看总体 Fig.1 和 Fig.3：分清“真实看到的目标”和“预测出的未知表面”。接着看感知中的二维/三维互相纠错，再看预测器的四模态输入、双 Chamfer 损失，最后重点看全局覆盖与局部安全的异步规划。对公式不必一开始逐个推导：先理解每组公式在干什么，再展开变量和优化约束。实验部分先分清真实飞行、四场景仿真比较、预测上界、模块消融，避免把一个结果误归因于全部模块。",
+      "contributions": [
+        "低成本文字 + 稀疏二维标注直接指定目标，而非要求人工标出精确三维边界框或预制地图。",
+        "跨模态感知将 SAM2 视觉掩码与 3D 几何聚类互相校正，提高长航程目标跟踪稳定性。",
+        "以部分点云锚定真实尺度、融合图像/文本先验，预测未观测结构表面，并通过部分表面损失压制几何幻觉。",
+        "在预测几何上做时序一致的全局覆盖规划，并用高频局部轨迹优化处理新障碍，形成异步闭环。"
+      ],
+      "evidence": [
+        "四个仿真场景各 20 次：FlyCo 成功次数分别为 20/20、20/20、19/20、20/20，覆盖率约 93.83%–96.50%。",
+        "真实音乐厅场景约 100×60×35 m，报告总飞行路径 1,028.92 m、时间 1,042.4 s，并持续在线重规划。",
+        "结构预测器的零样本测试：L1-CD 28.037、F-score 0.705，优于论文所列三种对照。",
+        "移除时序一致机制、部分表面损失或多模态输入后，相关性能指标降低；全局/局部异步规划消融表明实时性贡献。"
+      ],
+      "boundaries": [
+        "“无人机自主扫描”不等于全部算法都机载：实机使用 Jetson Orin NX，但计算较重的预测模块运行在 RTX4060 地面笔记本，借助 4G 通信。",
+        "预测表面是可能的形状推断，不是真值；局部规划使用真实的 OGM/ESDF 保证碰撞检查，不能只相信预测网格。",
+        "作者报告的是给定场景/硬件下的覆盖、时间、规划成功率；不构成一般开放世界中的形式化安全保证。",
+        "本页面英语是分析性重述；原始 Figure 只远程链接，不能因第三方镜像出现就把图片解释为开源可再分发。"
+      ]
+    },
+    "overview_figures": [
+      {
+        "type": "remote_image",
+        "title": "论文 Fig.1 原始概览｜从提示到目标扫描",
+        "alt": "论文 Fig.1 原始概览｜从提示到目标扫描，来自论文 Fig. 对应的在线图像镜像",
+        "url": "https://qiniu.meowparty.cn/coder.2023/2026-04-06/bd70a00c06690aa66d88e0dcaf708963.png",
+        "caption": "这张作者原始概览图是最适合首先阅读的图：找到“人指定目标”“语义/几何感知”“预测表面”“规划飞行”四部分，与下方中文技术分解对照。",
+        "source": "FlyCo arXiv Fig.1; third-party online mirror",
+        "source_url": "https://arxiv.org/abs/2601.07558",
+        "rights_note": "论文原始图像的第三方在线镜像；仅远程引用、未将原图复制进开源仓库，著作权归原权利人。需联网。"
+      },
+      {
+        "type": "diagram",
+        "title": "总体中文架构｜从一句话到覆盖式飞行",
+        "caption": "原创教学图，突出三大模块和更新反馈，不代表 Figure 1 的逐像素复刻。",
+        "steps": [
+          {
+            "title": "人类意图",
+            "detail": "一句文字 + 少量2D点击"
+          },
+          {
+            "title": "感知",
+            "detail": "SAM2 + 3D聚类校正"
+          },
+          {
+            "title": "预测",
+            "detail": "点云/图像/文字补全"
+          },
+          {
+            "title": "全局规划",
+            "detail": "选择视点与访问顺序"
+          },
+          {
+            "title": "局部控制",
+            "detail": "ESDF/MINCO安全跟踪"
+          }
+        ],
+        "source": "Sec.4 Fig.3",
+        "source_url": "https://arxiv.org/abs/2601.07558",
+        "rights_note": "根据论文公开方法手工整理的原创教学示意图；不是作者原图，也不是实验测量。"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "problem",
+      "title": "01｜研究问题与论文主张",
+      "subtitle": "从人类一句话扫描一座复杂建筑开始：谁是目标？哪里未看见？怎样安全覆盖？",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "problem-1",
+          "english": "Open-world target scanning begins from a low-effort user intention, not an exact 3D geometry or prebuilt map. The drone must distinguish the intended structure from nearby clutter and cover its surfaces with a camera, not merely navigate to one goal point.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "问题不是“无人机能不能自主飞”，而是“能不能只用一句话和少量点击，指定开放环境中的一个三维建筑，让无人机有针对性地把它的表面拍完整”。这比单目标导航复杂：既要认清哪个建筑是目标，又要知道哪些表面拍过，还要避免无关区域浪费时间。",
+          "source_ref": "Sec.1, Sec.3",
+          "annotation": {
+            "function": "引出研究问题",
+            "logic": "从一般测绘转为用户指定目标的三维覆盖扫描。",
+            "caveat": "没有精确 3D 框不代表完全零人机交互：启动时仍有文字与少量二维点击。"
+          },
+          "highlights": [
+            {
+              "text": "low-effort user intention",
+              "kind": "thesis"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "problem-2",
+          "english": "The stated design priorities balance flight time, incomplete visual coverage, and human preparation effort; the three-part objective is conceptual rather than an explicitly optimized aggregate loss.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "作者把任务想成三个同时要做好的目标：飞得快、拍得全、人准备得少。公式（1）刻画这三重矛盾，但作者特意说明这不是要直接交给一个数值优化器的总损失，而是用来指导整个系统架构的概念性目标。",
+          "source_ref": "Sec.3, Eq.(1)",
+          "annotation": {
+            "function": "形式化设计目标",
+            "logic": "说明为什么需要感知、预测和规划协同，而不能只优化轨迹长度。",
+            "caveat": "不要把 Eq.(1) 误认为论文直接求解的单目标最小化。"
+          },
+          "equations": [
+            {
+              "label": "1",
+              "latex": "\\mathbf{J}(\\mathbf{x},h)=\\big(T(\\mathbf{x}),\\;1-C(\\mathbf{x}),\\;E(h)\\big)",
+              "explanation": "三项分别表示任务时间、未覆盖比例、人类准备负担。作者强调它是设计目标示意，并未把三目标直接放进同一个优化器。",
+              "source_ref": "Sec.3 Eq.(1)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "problem-3",
+          "english": "Coverage is measured by camera line-of-sight visibility over the target surface while the five-degree-of-freedom flight description includes UAV position and gimbal pitch/yaw. LiDAR supports geometry and obstacle mapping but is not the final coverage camera.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "扫描完整性是“目标表面有多少部分曾被相机视锥真正看见”，不是“激光雷达是否扫到点”。轨迹是五自由度：飞机三维位置，再加云台俯仰和偏航。镜头朝向与飞行路径一样重要。",
+          "source_ref": "Sec.3",
+          "annotation": {
+            "function": "定义评价对象",
+            "logic": "为后面固定相机视点与五维轨迹公式铺垫。",
+            "caveat": "相机视线遮挡、FOV 和最大有效距离都会影响是否算覆盖。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "prior",
+      "title": "02｜为什么传统扫描路线不够好？",
+      "subtitle": "两阶段扫描、边界框驱动探索、具备预测能力的扫描，各有不足。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "prior-1",
+          "english": "Two-stage approaches first obtain coarse imagery or a human-built model and then plan a detailed second flight. They can produce good scans but depend on prior setup, post-processing or repeat flights.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "第一类方法可以理解为：先飞一次摸清建筑轮廓，回来处理数据，再规划第二次精扫。虽然几何信息充分，但要额外时间、处理流程和人力，临时出现的新障碍也不好应对。",
+          "source_ref": "Sec.2.1",
+          "annotation": {
+            "function": "建立两阶段基线",
+            "logic": "为“一次起飞持续闭环完成任务”提供动机。",
+            "caveat": "多次飞行并非必然低效，在高安全要求或复杂纹理场景可能仍合理。"
+          }
+        },
+        {
+          "type": "paragraph",
+          "id": "prior-2",
+          "english": "Exploration-based systems can fly in a single mission but often require user-specified 3D bounding boxes and make next-best-view choices from currently seen surfaces. Box overestimation wastes flight and underestimation hides target parts.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "第二类方法是探索式扫描：一个三维框圈住目标后，飞机边飞边找信息量大的下一个视点。问题是框画太大会扫到树和路，画太小会漏掉建筑；此外每次只看眼前的信息，容易反复绕路。",
+          "source_ref": "Sec.2.2",
+          "annotation": {
+            "function": "指出纯探索局限",
+            "logic": "说明为什么 FlyCo 不满足于局部 NBV 机制。",
+            "caveat": "FlyCo 仍使用启发式视点选取，但多了一层对完整结构的预测和全局路线优化。"
+          },
+          "figures": [
+            {
+              "type": "diagram",
+              "title": "两种旧路线与 FlyCo 的主要区别",
+              "caption": "左两条依赖人工先验或短视探索；右侧增加预测几何作为规划桥梁。",
+              "steps": [
+                {
+                  "title": "两阶段",
+                  "detail": "粗扫 → 建模 → 精扫"
+                },
+                {
+                  "title": "探索式",
+                  "detail": "人工3D框 → 局部 NBV"
+                },
+                {
+                  "title": "FlyCo",
+                  "detail": "文字/点击 → 补全 → 全局+局部"
+                }
+              ],
+              "source": "Sec.1–2",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "根据论文公开方法手工整理的原创教学示意图；不是作者原图，也不是实验测量。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "prior-3",
+          "english": "Prior shape-prediction ideas already existed, but the paper argues that they lacked convincing open-world cluttered real-flight evaluation. FlyCo therefore claims its main contribution at the integrated-system level.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "作者不是第一个提出“预测不可见结构，再帮助规划”的团队。真正试图补足的是开放环境中，目标周围有杂物、尺度差异大、还要实时飞行时，如何把基础模型的结构知识变成可靠的扫描系统。",
+          "source_ref": "Sec.2.3–2.4",
+          "annotation": {
+            "function": "定位创新边界",
+            "logic": "防止误把既有点云补全与 NBV 工作都说成 FlyCo 首创。",
+            "caveat": "创新应该放在跨模块闭环、预测的多模态约束与长航程一致规划的组合与实验，而不是“第一次使用大模型”。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "overall",
+      "title": "03｜系统总架构",
+      "subtitle": "Fig.3 的核心链条：Grounding → Completion → Coverage → Local Safety。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "overall-1",
+          "english": "The architecture is a closed-loop perception-prediction-planning system. Perception repeatedly grounds the user-specified target in 2D and 3D, prediction infers its hidden geometry, and planning produces target-centered camera coverage while locally avoiding obstacles.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "可以把 FlyCo 想象成三个人分工：感知员负责“你要拍的城堡是哪一座”；预测员负责“虽然我现在只看到正面，但背面可能是什么形状”；规划员负责“去哪里拍能把该结构拍齐，路上又怎样绕开树”。三人不是工作一次就结束，而是飞机每向前飞一点就更新任务信息。",
+          "source_ref": "Sec.4, Fig.3",
+          "annotation": {
+            "function": "提出架构核心",
+            "logic": "整篇论文三条技术主线的枢纽。",
+            "caveat": "预测几何是规划先验，不应取代真实传感数据在安全判断中的作用。"
+          },
+          "figures": [
+            {
+              "type": "diagram",
+              "title": "FlyCo 的整体信息闭环",
+              "caption": "注意点云定位、目标语义与局部障碍数据流同时存在；教学重绘，并非 Fig.3 原图。",
+              "steps": [
+                {
+                  "title": "人类提示",
+                  "detail": "一句话 + 少量图像点击"
+                },
+                {
+                  "title": "感知 Grounding",
+                  "detail": "SAM2 + LiDAR + Fast-LIO2"
+                },
+                {
+                  "title": "预测 Completion",
+                  "detail": "点云+图像+文字+相机"
+                },
+                {
+                  "title": "全局覆盖",
+                  "detail": "完整表面 → 视点与顺序"
+                },
+                {
+                  "title": "局部安全",
+                  "detail": "A*/ESDF + MINCO → 执行"
+                }
+              ],
+              "source": "Sec.4, Fig.3",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "根据论文公开方法手工整理的原创教学示意图；不是作者原图，也不是实验测量。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "overall-2",
+          "english": "The first practical insight is asynchronous execution: slow foundation-model inference provides periodically refreshed knowledge, while local trajectory optimization keeps reacting at higher frequency. The planner is not blocked by every prediction update.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "这里解决了很多“用大模型上飞机”常遇到的卡顿问题：大模型补全可以慢一些，因为全局扫描路线不是每 50 毫秒都要重算；但局部避障绝不能等大模型。作者采用异步线程，让高层规划约 1 Hz、局部规划 20 Hz，利用共享的最新有效结果协作。",
+          "source_ref": "Sec.4, Sec.5.3, Sec.6",
+          "annotation": {
+            "function": "解释异步架构",
+            "logic": "将感知预测的高延迟与实时安全解耦。",
+            "caveat": "异步架构的真实价值取决于结果过期处理、网络通信和保守安全策略。"
+          },
+          "highlights": [
+            {
+              "text": "asynchronous execution",
+              "kind": "method"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "perception",
+      "title": "04｜文字和点击如何变成三维目标？",
+      "subtitle": "SAM2 只处理图像还不够，还必须靠三维几何持续纠错。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "percept-1",
+          "english": "The user supplies text together with sparse visual annotations. A lightweight streaming SAM2 branch segments RGB images, while an independent LiDAR clustering branch identifies candidate 3D structures. The two streams must agree before committing target labels.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "比如你说“拍这座古堡的拱形入口”，并在画面上点几下。SAM2 可以先把相关像素涂成 Mask；但无人机飞到另一侧，树冠、阴影和相似纹理可能让 Mask 漂走。于是作者同时维护三维点云聚类：让三维几何检验二维结果到底还在不在正确目标上。",
+          "source_ref": "Sec.5.1.1–5.1.2, Algorithm 1",
+          "annotation": {
+            "function": "说明双支路感知",
+            "logic": "解决长时间视频分割因视角变化而漂移。",
+            "caveat": "视觉初始提示仍需人工给出，不能称完全无需人工指定目标。"
+          },
+          "figures": [
+            {
+              "type": "diagram",
+              "title": "二维和三维信息互相修正",
+              "caption": "2D mask 提供语义，3D 点簇提供几何一致性；错配时用点簇投影生成虚拟提示重新查询 SAM2。",
+              "steps": [
+                {
+                  "title": "文字/点击",
+                  "detail": "指定目标像素区域"
+                },
+                {
+                  "title": "SAM2",
+                  "detail": "分割当前帧目标 Mask"
+                },
+                {
+                  "title": "LiDAR聚类",
+                  "detail": "维护三维目标结构"
+                },
+                {
+                  "title": "交叉核验",
+                  "detail": "几何投影 vs 视觉掩码"
+                },
+                {
+                  "title": "重初始化",
+                  "detail": "不一致则重新提示"
+                }
+              ],
+              "source": "Sec.5.1.2 Algorithm 1",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "根据论文公开方法手工整理的原创教学示意图；不是作者原图，也不是实验测量。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "percept-2",
+          "english": "A constant-velocity Kalman filter predicts the segmentation bounding box, and candidate memory frames are ranked by temporal consistency and 2D/3D agreement. The selected frames condition later SAM2 propagation.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "简单说：作者并不总是把最新的 7 帧直接喂给 SAM2，而是先判断“哪几帧可信”。八维 Kalman 状态记录 Mask 框的中心、大小及变化趋势；预测与实际分割的一致性给出时间分数；投影几何与 Mask 的 IoU 给出空间分数；两项相加选出可靠关键帧。",
+          "source_ref": "Sec.5.1.2 Eqs.(2)–(7)",
+          "annotation": {
+            "function": "公式化关键帧选择",
+            "logic": "解释时间记忆和几何检验如何帮助视频分割。",
+            "caveat": "Eq.(5) 在论文中用 Mask 符号表示观测，需要按测量向量解释。"
+          },
+          "equations": [
+            {
+              "label": "2",
+              "latex": "\\mathbf{b}=[b_x,b_y,b_w,b_h,\\dot b_x,\\dot b_y,\\dot b_w,\\dot b_h]^{\\top}",
+              "explanation": "Kalman 跟踪的八维状态包含二维掩码框的中心、宽高及各自变化速度。",
+              "source_ref": "Sec.5.1.2 Eq.(2)"
+            },
+            {
+              "label": "3",
+              "latex": "\\hat{\\mathbf{b}}_{t\\mid t-1}=\\mathbf{F}\\hat{\\mathbf{b}}_{t-1\\mid t-1}",
+              "explanation": "用常速状态转移矩阵 F 预测下一时刻的目标框，提供时序一致性的先验。",
+              "source_ref": "Sec.5.1.2 Eq.(3)"
+            },
+            {
+              "label": "4",
+              "latex": "s_{\\mathrm{kf}}=\\operatorname{BoxIoU}(\\hat{\\mathbf b}_{t\\mid t-1},M_t)",
+              "explanation": "预测的框和当前分割框越一致，当前帧在时间上越可靠。",
+              "source_ref": "Sec.5.1.2 Eq.(4)"
+            },
+            {
+              "label": "5",
+              "latex": "\\hat{\\mathbf b}_{t\\mid t}=\\hat{\\mathbf b}_{t\\mid t-1}+\\mathbf G_t\\big(M_t-\\mathbf H\\hat{\\mathbf b}_{t\\mid t-1}\\big)",
+              "explanation": "标准 Kalman 更新思想：利用观测残差修正对二维框的预测；符号 M_t 在论文写法中代表可转换为观测向量的分割结果。",
+              "source_ref": "Sec.5.1.2 Eq.(5)"
+            },
+            {
+              "label": "6",
+              "latex": "s_{\\mathrm{geo}}=\\operatorname{PixelIoU}(M_t^{\\mathrm{proj}},M_t)",
+              "explanation": "将当前三维目标点云投影回图像，计算它与二维 Mask 的像素 IoU：两种模态互相核验。",
+              "source_ref": "Sec.5.1.2 Eq.(6)"
+            },
+            {
+              "label": "7",
+              "latex": "s_i=s_{\\mathrm{kf},i}+s_{\\mathrm{geo},i}",
+              "explanation": "历史帧评分叠加时间一致性和几何一致性，保留得分更高的关键帧而非仅最新帧。",
+              "source_ref": "Sec.5.1.2 Eq.(7)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "percept-3",
+          "english": "If the projected 3D target and the 2D mask disagree beyond a threshold, the 3D branch generates virtual prompt points and reinitializes segmentation. This actively prevents visual drift from accumulating.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "真正巧妙的是“反向纠错”：不只是二维图像标记点云，点云也反过来帮相机分割纠错。当两者 IoU 小于 0.7，系统就从当前可信三维目标点里选一些点投回图像，再把这些投影点当作新的提示交给 SAM2。这样能从误识别里恢复，而不是越跟越偏。",
+          "source_ref": "Sec.5.1.2, Algorithm 1; Sec.6",
+          "annotation": {
+            "function": "说明修复规则",
+            "logic": "与“纯 SAM2 分割 + 点云投影”的基线形成关键对照。",
+            "caveat": "阈值是论文实验设定，其他视角和传感器的最佳取值需重新标定。"
+          }
+        },
+        {
+          "type": "paragraph",
+          "id": "percept-4",
+          "english": "LiDAR–IMU odometry using Fast-LIO2 localizes the UAV; an occupancy grid tracks observed target and non-target volumes, and ESDF provides nearby obstacle distance for planning. Geometry here serves two distinct purposes: semantic target localization and safety.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "Fast-LIO2 用激光雷达和 IMU 提供位姿；OGM 用体素表达哪些地方有东西，并区分“要拍的目标”和“其他障碍”；ESDF 提供轨迹与障碍的距离。注意：三维结构预测不等于定位模块，也不等于 ESDF 安全地图；它们服务的是不同问题。",
+          "source_ref": "Sec.5.1.3; Sec.6",
+          "annotation": {
+            "function": "建立几何接口",
+            "logic": "为后续预测、避障提供共同坐标系和地图。",
+            "caveat": "如果定位漂移或外参不准，二维投影、点云拼接与路径安全都会受影响。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "prediction",
+      "title": "05｜多模态网络如何补全未看到的建筑？",
+      "subtitle": "四种输入：真实局部点云、RGB、文字和相机参数。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "predict-1",
+          "english": "Surface completion is not pure imagination. The partial LiDAR cloud fixes observed metric geometry, while the RGB view and textual target description contribute semantic shape priors; camera parameters align the image evidence with 3D coordinates.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "假设目前只拍到拱桥的正面和两根立柱。仅靠点云知道柱子在哪里，却不一定知道后面是否有第二层拱；仅凭图片或一句“拱桥”又可能想象出比例不对的建筑。FlyCo 将四种线索融合：点云锁定真实尺度，RGB 提供外观，文字提供类别语义，相机位姿把观察角度放回三维空间。",
+          "source_ref": "Sec.5.2.1, Fig.4",
+          "annotation": {
+            "function": "解释多模态互补",
+            "logic": "为什么点云补全不能仅依赖单一模态或纯语言生成。",
+            "caveat": "对未观察区域的结果仍是概率性的结构推断，不应当作地面真值。"
+          }
+        },
+        {
+          "type": "paragraph",
+          "id": "predict-2",
+          "english": "The predictor normalizes the point cloud and camera translation for scale robustness and maps the four input modalities to a fixed output set of 2,048 three-dimensional points.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "由于门楼、城堡和体育馆大小差很多，网络训练前先把点云围绕其中心归一化，并对相机平移做相同尺度变化。模型输出固定数量的 2048 个三维点；后面再恢复米制尺度并增密。",
+          "source_ref": "Sec.5.2.1 Eqs.(8)–(9)",
+          "annotation": {
+            "function": "定义模型输入输出",
+            "logic": "为网络为何要做后续自适应增密提供原因。",
+            "caveat": "固定 2048 点输出不适合直接作为大型建筑扫描的高密度表面。"
+          },
+          "equations": [
+            {
+              "label": "8",
+              "latex": "\\mathcal P_{\\mathrm{tar}}\\leftarrow\\frac{\\mathcal P_{\\mathrm{tar}}-\\mathbf c_{\\mathrm{tar}}}{s_{\\mathrm{tar}}},\\qquad\\mathbf t_{\\mathrm{tar}}\\leftarrow\\frac{\\mathbf t_{\\mathrm{tar}}-\\mathbf c_{\\mathrm{tar}}}{s_{\\mathrm{tar}}}",
+              "explanation": "将点云和相机平移放到统一的归一化尺度，使不同大小建筑的输入更适合训练；输出还需要恢复真实尺度。",
+              "source_ref": "Sec.5.2.1 Eq.(8)"
+            },
+            {
+              "label": "9",
+              "latex": "f_{\\theta}:(\\mathcal P_{\\mathrm{tar}},\\mathcal I_{\\mathrm{tar}},\\mathbf g_{\\mathrm{tar}},h_{\\mathrm{text}})\\mapsto\\mathcal P_{\\mathrm{comp}}\\in\\mathbb R^{N_o\\times3}",
+              "explanation": "四类输入：部分三维点云、目标 RGB 图像、相机参数和自然语言；输出完整目标点集。",
+              "source_ref": "Sec.5.2.1 Eq.(9)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "predict-3",
+          "english": "The network reuses frozen vision and language foundation encoders: DINO for image patches and SigLIP for text; a trainable PointNet++ encodes geometry. Camera pose modulates DINO features, and a geometry-query cross-attention stage draws semantic information into geometric tokens.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "三个编码器可以想象成三位不同专家：DINO 说“图里哪些局部像建筑构件”，SigLIP 说“描述的是哪类结构”，PointNet++ 说“目前实际测到的点长什么样”。然后网络先对齐各自特征，再让几何流去“询问”视觉语言流。这里的 Query 来自几何点云，不是让一个纯文本模型直接生成大楼。",
+          "source_ref": "Sec.5.2.2 Fig.4, Eqs.(10)–(14)",
+          "annotation": {
+            "function": "解剖网络结构",
+            "logic": "核心的 foundation model knowledge distillation 发生在几何查询语义的融合。",
+            "caveat": "预训练编码器不是在实机在线更新；主预测器是在多模态合成数据上离线训练的。"
+          },
+          "figures": [
+            {
+              "type": "diagram",
+              "title": "预测器的四模态信息汇合",
+              "caption": "最终输出的是米制三维点云，不是视觉生成图像。",
+              "steps": [
+                {
+                  "title": "部分点云",
+                  "detail": "PointNet++ 几何特征"
+                },
+                {
+                  "title": "RGB+相机",
+                  "detail": "DINO + 位姿调制"
+                },
+                {
+                  "title": "文字",
+                  "detail": "SigLIP 语义特征"
+                },
+                {
+                  "title": "交替注意力",
+                  "detail": "几何 Query 语义 Key/Value"
+                },
+                {
+                  "title": "点云解码",
+                  "detail": "融合原点云，2048 点"
+                }
+              ],
+              "source": "Sec.5.2.2 Fig.4",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "根据论文公开方法手工整理的原创教学示意图；不是作者原图，也不是实验测量。"
+            }
+          ],
+          "equations": [
+            {
+              "label": "10",
+              "latex": "[\\boldsymbol\\gamma,\\boldsymbol\\beta]=\\operatorname{MLP}(\\mathbf g_{\\mathrm{tar}})",
+              "explanation": "由相机位姿预测通道缩放和偏移系数，使图像编码注意到相机几何。",
+              "source_ref": "Sec.5.2.2 Eq.(10)"
+            },
+            {
+              "label": "11",
+              "latex": "\\mathcal F_{\\mathcal I}\\leftarrow(\\mathbf 1+\\boldsymbol\\gamma)\\odot\\mathcal F_{\\mathcal I}+\\boldsymbol\\beta",
+              "explanation": "通过特征调制给 DINO 图像特征添加相机姿态条件，而非仅通过像素看几何。",
+              "source_ref": "Sec.5.2.2 Eq.(11)"
+            },
+            {
+              "label": "12",
+              "latex": "\\mathcal F_{\\mathrm S}=\\mathcal F_{\\mathcal I}\\oplus\\mathcal F_{\\mathrm{text}}",
+              "explanation": "把视觉和语言特征拼接为语义流，与几何点云流进行后续注意力融合。",
+              "source_ref": "Sec.5.2.2 Eq.(12)"
+            },
+            {
+              "label": "13",
+              "latex": "\\widehat{\\mathcal F_{\\mathcal P}}=\\operatorname{SelfAttention}(\\mathcal F_{\\mathcal P})",
+              "explanation": "几何分支先用 self-attention 提炼点云各局部之间的关联；完整融合还包含语义自注意和跨注意力。",
+              "source_ref": "Sec.5.2.2 Eq.(13) (as rendered in arXiv)"
+            },
+            {
+              "label": "14",
+              "latex": "\\mathcal P_{\\mathrm{comp}}=\\operatorname{FPS}\\!\\left(\\operatorname{MLP}(\\widetilde{\\mathcal F_{\\mathcal P}})\\oplus\\mathcal P_{\\mathrm{tar}}\\right)\\in\\mathbb R^{N_o\\times3}",
+              "explanation": "将预测的新点与真实测得的部分点一起采样，避免预测完全脱离输入观测。",
+              "source_ref": "Sec.5.2.2 Eq.(14)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "predict-4",
+          "english": "Geometry-first fusion is deliberately asymmetric: measured geometry queries image and language features; the resulting prediction retains physically observed points while learning priors for occluded regions.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "这不是简单的“把三种向量一拼就结束”。作者让几何特征作查询，语义特征提供 Key/Value，使最终预测由已经观察到的实体几何来发起信息融合。概念上类似“真实点云问：我这部分结构属于什么建筑，它的后面可能怎样延伸？”",
+          "source_ref": "Sec.5.2.2",
+          "annotation": {
+            "function": "解释注意力方向",
+            "logic": "在信息融合中以传感器测量为锚而不是以语言幻觉为锚。",
+            "caveat": "网络注意力方向提供归纳偏好，但不等于对预测结果的正式误差上界证明。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "loss",
+      "title": "06｜为什么要同时用两种 Chamfer 损失？",
+      "subtitle": "“补得全”和“不能改写已经量到的地方”是不同约束。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "loss-1",
+          "english": "A symmetric Chamfer distance encourages matching the complete ground-truth surface, while a directed distance anchors predictions to partial measured points. The sum penalizes shape omission and correction of valid observations.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "这是论文预测部分最值得理解的公式：一个损失希望“从整体看像真正完整的建筑”，另一个损失强调“已经由雷达实测到的那部分不能凭想象改掉”。如果只追求整体看上去像，网络可能把真实的拱洞补成墙；如果只尊重已知点，又无法推测未知背面。",
+          "source_ref": "Sec.5.2.3 Eqs.(15)–(17)",
+          "annotation": {
+            "function": "解释双目标训练",
+            "logic": "同时处理全局完整性与局部观测真实性。",
+            "caveat": "两种 Chamfer 只是点集距离约束，不代表真实世界中不可见区域一定推断正确。"
+          },
+          "figures": [
+            {
+              "type": "diagram",
+              "title": "双 Chamfer 训练目标",
+              "caption": "从损失作用区分：完整真值与部分实测具有不同监督职责。",
+              "steps": [
+                {
+                  "title": "网络预测",
+                  "detail": "候选完整点云"
+                },
+                {
+                  "title": "双向 CD",
+                  "detail": "接近完整真值形状"
+                },
+                {
+                  "title": "有向 CD",
+                  "detail": "覆盖传感器实测点"
+                },
+                {
+                  "title": "联合优化",
+                  "detail": "既补全又守住真实部分"
+                }
+              ],
+              "source": "Sec.5.2.3",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "根据论文公开方法手工整理的原创教学示意图；不是作者原图，也不是实验测量。"
+            }
+          ],
+          "equations": [
+            {
+              "label": "15",
+              "latex": "\\operatorname{CD}_{\\mathrm u}(\\mathcal X,\\mathcal Y)=\\frac{1}{|\\mathcal X|}\\sum_{x\\in\\mathcal X}\\min_{y\\in\\mathcal Y}\\|x-y\\|_2^2+\\frac{1}{|\\mathcal Y|}\\sum_{y\\in\\mathcal Y}\\min_{x\\in\\mathcal X}\\|x-y\\|_2^2",
+              "explanation": "双向 Chamfer：惩罚预测点到真值点与真值点到预测点的双向差距，追求整体形状完整。原文网页将该式排成跨行显示，这里在同一公式框中整理。",
+              "source_ref": "Sec.5.2.3 Eq.(15)"
+            },
+            {
+              "label": "16",
+              "latex": "\\operatorname{CD}_{\\mathrm d}(\\mathcal X,\\mathcal Y)=\\frac{1}{|\\mathcal Y|}\\sum_{y\\in\\mathcal Y}\\min_{x\\in\\mathcal X}\\|x-y\\|_2^2",
+              "explanation": "有向 Chamfer：要求输入的真实观测 Y 能在预测结果 X 中找到邻近点，约束已测得的表面不能被“脑补”抹掉。",
+              "source_ref": "Sec.5.2.3 Eq.(16)"
+            },
+            {
+              "label": "17",
+              "latex": "\\mathcal L=\\mathcal L_{\\mathrm{comp}}+\\mathcal L_{\\mathrm{par}}",
+              "explanation": "完整形状损失 + 部分表面正则；既鼓励补全未知背面，也要尊重传感器已经看到的几何。",
+              "source_ref": "Sec.5.2.3 Eq.(17)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "loss-2",
+          "english": "In an ablation, removing partial-surface regularization creates plausible but wrong surfaces, including fictitious material in a real arch opening, and it increases downstream scanning flight time.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "论文举了很直观的失败：即使输入点云已经显示了两根支柱和中间空洞，去掉部分表面约束后，预测网络也可能把那个空洞“补”成墙面。规划器因此把并不存在的墙当作要扫描的表面，浪费飞行路线。可见预测损失不仅影响模型分数，还会把错误传给规划。",
+          "source_ref": "Sec.7.3.2 Fig.23, Table 7",
+          "annotation": {
+            "function": "用失效案例证明设计必要性",
+            "logic": "将模型预测质量与最终任务效率直接关联。",
+            "caveat": "部分表面正则可降低观测部分的幻觉，但仍不能形式化证明未知区域无幻觉。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "training-data",
+      "title": "07｜训练数据与尺度自适应",
+      "subtitle": "为什么能迁移到真实建筑而不只是训练集里的小玩具？",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "data-1",
+          "english": "The predictor training pipeline starts from about 70,000 diverse 3D assets, renders 32 aligned RGB-depth views per asset and synthesizes many partial point clouds by combining 1 to 8 views. Text descriptions are generated and filtered with foundation-model tools.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "作者没有依赖研究人员逐个给三维建筑拍照和做标签，而是先收集约七万个三维模型，用 Blender 为每个模型从不同方向渲染 32 组 RGB/深度图，再随机组合 1–8 个视角合成部分点云，模拟“无人机只看到了建筑一角”的情形，并自动生成与几何匹配的文字说明。",
+          "source_ref": "Sec.5.2.4, Sec.6, Fig.5",
+          "annotation": {
+            "function": "解释数据构建",
+            "logic": "为零样本结构预测提供训练多样性和多模态配准。",
+            "caveat": "自动合成提高规模，但模型资产分布与真实古迹材料、风格仍可能存在差距。"
+          },
+          "figures": [
+            {
+              "type": "diagram",
+              "title": "预测器的离线训练数据生产线",
+              "caption": "先由三维资产生成同源多模态数据，减少人工逐物体标注需求。",
+              "steps": [
+                {
+                  "title": "约70K资产",
+                  "detail": "种类/尺寸多样的三维对象"
+                },
+                {
+                  "title": "Blender",
+                  "detail": "每对象32视角RGB-Depth"
+                },
+                {
+                  "title": "随机部分视角",
+                  "detail": "组合1–8视角点云"
+                },
+                {
+                  "title": "文本生成",
+                  "detail": "BLIP2/CLIP/GPT辅助"
+                },
+                {
+                  "title": "训练四模态网络",
+                  "detail": "完整真值/部分真值监督"
+                }
+              ],
+              "source": "Sec.5.2.4 Fig.5",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "根据论文公开方法手工整理的原创教学示意图；不是作者原图，也不是实验测量。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "data-2",
+          "english": "Fixed 2,048-point output is insufficient for the wide range of object scales. The authors gradually upsample the completion until a metric granularity threshold is met, then construct a watertight mesh with NKSR.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "同样 2048 个点，描述一个小拱门还行，但描述一座巨大音乐厅就会太稀疏。作者没有盲目把主网络做大，而是在推理后加一条轻量增密流水线：逐级提高点数、还原米制尺度，直到达到 0.5 米的分辨率阈值，再用 NKSR 将点云变为可供覆盖规划的网格。",
+          "source_ref": "Sec.5.2.5, Sec.6 Fig.6",
+          "annotation": {
+            "function": "解释尺度适配",
+            "logic": "固定输出的深度模型和物理覆盖规划之间的接口。",
+            "caveat": "阈值是论文固定实验设置；复杂细部结构的可见性还受原始点云质量约束。"
+          }
+        },
+        {
+          "type": "paragraph",
+          "id": "data-3",
+          "english": "Offline predictor training uses eight RTX4090 GPUs, whereas deployment inference uses a separate laptop GPU for the costly predictor. The trained predictor is not continually retrained during each scanning flight.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "要分清离线学习和飞行阶段：论文使用八张 RTX4090 训练预测模型约 50 个 epoch；真正飞行时只做前向预测，并且这部分也不在 Jetson NX 上跑，而是放到地面 RTX4060 笔记本。这个事实决定了复现时的算力需求和通信依赖。",
+          "source_ref": "Sec.6, Sec.7.1.1",
+          "annotation": {
+            "function": "澄清训练与部署",
+            "logic": "预防把完整 FlyCo 误认成端到端机载大模型。",
+            "caveat": "发布的代码授权为 PolyForm Noncommercial，不能把上游代码直接纳入我们 MIT 阅读器库。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "global",
+      "title": "08｜全局规划：怎样拍得全又不绕远？",
+      "subtitle": "预测网格 → 安全候选视点 → 视点合并 → 分组路径 → 历史一致性。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "global-1",
+          "english": "The global planner receives the predicted target mesh and chooses a small set of camera viewpoints covering surfaces not yet observed. It must keep viewpoints outside the object and eliminate redundant candidates.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "有了预测建筑表面后，问题就从“我该往哪里探索”变成“每一块未拍过的表面，哪些相机位置能看到”。视点不仅是飞机坐标，还包括云台俯仰和偏航，因而需要五维配置。候选点很多，系统先检查是否安全，再尽量合并重复覆盖的视点。",
+          "source_ref": "Sec.5.3.2 Fig.7–8",
+          "annotation": {
+            "function": "解释全局视点生成",
+            "logic": "预测形状转换成覆盖规划任务的第一环。",
+            "caveat": "预测结果错误可能造成冗余视点；实际障碍仍由局部地图负责避障。"
+          }
+        },
+        {
+          "type": "paragraph",
+          "id": "global-2",
+          "english": "To quickly distinguish outside viewpoints from points inside a closed mesh, the method computes representative inlier reference points and checks ray-intersection parity. It also compresses low-information viewpoints with a gravity-like heuristic.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "为什么要检查“视点是否在建筑里面”？因为如果预测出来的是一堵墙或一个城堡表面，算法可能在物体内生成了看似能观察的相机点。作者先构造一批模型内部点，再用线段与网格表面的交点奇偶性判断候选视点位于外部还是内部；之后用“高覆盖视点吸收低覆盖视点”的启发式精简数量。",
+          "source_ref": "Sec.5.3.2 Eqs.(18)–(20)",
+          "annotation": {
+            "function": "解释安全视点和去冗余",
+            "logic": "将昂贵三维空间搜索化成更快的几何检验与候选压缩。",
+            "caveat": "论文 Eq.(18) 的迭代变量写法存在疑似符号不一致，阅读器保留原式并标注；奇偶性检验依赖网格闭合且数值几何要可靠。"
+          },
+          "figures": [
+            {
+              "type": "diagram",
+              "title": "全局扫描视点如何产生",
+              "caption": "图为教学流程，不代表所有步骤具有严格全局最优性。",
+              "steps": [
+                {
+                  "title": "预测网格",
+                  "detail": "划分未覆盖表面"
+                },
+                {
+                  "title": "候选采样",
+                  "detail": "沿表面法向生成视点"
+                },
+                {
+                  "title": "内部/外部判定",
+                  "detail": "射线交点奇偶性"
+                },
+                {
+                  "title": "重力式合并",
+                  "detail": "压缩重复候选"
+                },
+                {
+                  "title": "分组 ATSP",
+                  "detail": "求短且连续的覆盖路线"
+                }
+              ],
+              "source": "Sec.5.3.2",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "根据论文公开方法手工整理的原创教学示意图；不是作者原图，也不是实验测量。"
+            }
+          ],
+          "equations": [
+            {
+              "label": "18",
+              "latex": "\\mathbf n_{\\mathrm{opt}}^{i+1}=\\mathop{\\arg\\min}_{\\substack{\\mathbf n_{\\mathrm{opt}}\\in\\mathbb R^3\\\\\\|\\mathbf n_{\\mathrm{opt}}\\|_2=1}}(\\mathbf n_{\\mathrm{opt}}^i)^{\\mathsf T}\\operatorname{Cov}^i(\\mathcal N_{\\mathrm v})\\,\\mathbf n_{\\mathrm{opt}}^i",
+              "explanation": "求切割平面的法向量，以辅助生成网格内部参考点。注意论文原式的优化变量与右侧迭代下标不一致，可能存在符号笔误；本文件保留原文形式并提示核对，绝不悄悄改写。",
+              "source_ref": "Sec.5.3.2 Eq.(18), notation requires checking"
+            },
+            {
+              "label": "19",
+              "latex": "\\mathop{\\arg\\min}_{\\mathbf p_{\\mathrm{inlier}}\\in\\mathbb R^3}\\sum_{\\mathbf n_{\\mathrm v}\\in\\mathcal N_{\\mathrm v}}\\| (\\mathbf p_{\\mathrm{inlier}}-\\mathbf p_{\\mathrm v})\\times\\mathbf n_{\\mathrm v}\\|_2^2",
+              "explanation": "由附近表面法向线的交会关系估计网格内部点，支持快速内外部判定。",
+              "source_ref": "Sec.5.3.2 Eq.(19)"
+            },
+            {
+              "label": "20",
+              "latex": "\\mathbf p_i\\leftarrow\\mathbf p_i+\\sum_{\\mathbf p_n\\in\\mathcal V_{\\mathrm N}}\\frac{vc_n}{vc_i}(\\mathbf p_n-\\mathbf p_i),\\qquad vc_n<vc_i",
+              "explanation": "用可见顶点数作为权重合并覆盖贡献较小的候选视点，减少需要访问的点数。",
+              "source_ref": "Sec.5.3.2 Eq.(20)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "global-3",
+          "english": "The predicted mesh changes over time, so blindly replanning on each snapshot can reverse the mission direction. FlyCo reuses stable viewpoints and matches previous viewpoint groups to current groups before solving a decomposed ATSP.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "每来一次新图像，建筑预测就可能变化。如果每次完全推倒重算，上一轮决定顺时针绕一圈，下一轮又建议逆时针，飞机会来回折返。作者为此保留未改变区域的旧视点，用 Chamfer 距离匹配新旧视点组，并借助骨架分组把大型 ATSP 分解成更小问题。",
+          "source_ref": "Sec.5.3.2 Fig.9–10, Eqs.(21)–(22)",
+          "annotation": {
+            "function": "说明时间一致性的规划方法",
+            "logic": "让预测更新不会破坏长程扫描意图。",
+            "caveat": "这种一致性是启发式/匹配规则，不构成全局最短路径的严格最优保证。"
+          },
+          "equations": [
+            {
+              "label": "21",
+              "latex": "\\operatorname{ReuseVP}(\\mathbf{vp})=\\begin{cases}\\mathrm{True},&\\operatorname{CD}_{\\mathrm u}(\\mathcal O^{\\mathrm{last}}_{\\mathbf{vp}},\\mathcal O^{\\mathrm{cur}}_{\\mathbf{vp}})<\\sigma\\\\\\mathrm{False},&\\text{otherwise}\\end{cases}",
+              "explanation": "预测表面变化不大时优先复用上一轮视点，避免新规划每次都大幅改变飞行意图。",
+              "source_ref": "Sec.5.3.2 Eq.(21)"
+            },
+            {
+              "label": "22",
+              "latex": "\\mathop{\\arg\\min}_{g^{\\mathrm{cur}}\\in\\mathcal G^{\\mathrm{cur}}_{\\mathcal V}}\\operatorname{CD}_{\\mathrm d}(g^{\\mathrm{last}},g^{\\mathrm{cur}})",
+              "explanation": "把上一轮的视点组匹配到新一轮，保持群组访问次序更连贯。",
+              "source_ref": "Sec.5.3.2 Eq.(22)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "global-4",
+          "english": "Global coverage is solved through a two-level route decomposition: group order and within-group viewpoint order. This supports parallel processing, but is an approximate trade-off rather than an exact global optimum.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "可以把需要拍的 100 个视点想象成散落在整个城堡上。直接一次求 100 点访问顺序很困难；作者先按形状骨架将其切成几组，再决定先访问哪一组，最后并行优化组内访问顺序。这样可以在有限计算时间内得到足够好的覆盖路线。",
+          "source_ref": "Sec.5.3.2",
+          "annotation": {
+            "function": "解释计算加速",
+            "logic": "回答为什么大尺度真实建筑仍能在线更新全局覆盖。",
+            "caveat": "分解能降计算量，但仍可能比全局联合优化多走一些路。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "local",
+      "title": "09｜局部规划：为什么还要实时轨迹优化？",
+      "subtitle": "MINCO 五维轨迹与必须保留的观察视点。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "local-1",
+          "english": "The global route tells the UAV which viewpoints to visit, not how to safely fly every centimeter. The local layer extracts a limited horizon, refines it with A* in current free space, and optimizes a smooth, time-efficient 5D MINCO trajectory against ESDF obstacles.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "假设全局路线说“下一站是城堡背面”，却有一棵树刚进入机载雷达视野。全局线路无需因此整条重排；局部规划器只看接下来约 10 米，先用 A* 调整不撞树的线路，再用 MINCO 生成满足速度、加速度和云台转动约束的连续可执行轨迹。",
+          "source_ref": "Sec.5.3.1–5.3.3",
+          "annotation": {
+            "function": "解释快慢层职责",
+            "logic": "把长程扫描效率与毫秒级局部安全分开。",
+            "caveat": "局部避障依赖实际 OGM/ESDF 的正确性，不是仅靠预测网格。"
+          },
+          "equations": [
+            {
+              "label": "23",
+              "latex": "\\mathbf x_{\\mathrm L}(t)=\\{z_i(t)=\\mathbf c_i^{\\mathsf T}\\psi(t)\\in\\mathbb R^5,\\ t\\in[0,T_i]\\mid i=1,\\ldots,K\\}",
+              "explanation": "本地轨迹表示成 K 段连续多项式，五维包括三维位置和云台俯仰/偏航角。",
+              "source_ref": "Sec.5.3.3 Eq.(23)"
+            },
+            {
+              "label": "24",
+              "latex": "\\mathbf c_i\\in\\mathbb R^{(2s-1)\\times5},\\qquad\\psi(t)=[1,t,t^2,\\ldots,t^{2s-1}]^{\\mathsf T}",
+              "explanation": "用多项式基表示每段轨迹；优化多项式系数决定位置、速度与高阶导数。",
+              "source_ref": "Sec.5.3.3 Eq.(24)"
+            },
+            {
+              "label": "25",
+              "latex": "\\mathbf c_i=\\mathcal M(\\mathbf q_i,T_i)",
+              "explanation": "MINCO 把优化变量转化为中间控制点和每段时间，便于梯度优化。",
+              "source_ref": "Sec.5.3.3 Eq.(25)"
+            },
+            {
+              "label": "26",
+              "latex": "\\mathbf c_i=\\mathcal M^{\\mathrm{pos}}(\\mathbf q_i,T_i)\\oplus\\mathcal M^{\\mathrm{ori}}(\\mathbf q_i,T_i)",
+              "explanation": "把三维位置曲线与云台姿态曲线分开处理，并保持同一时间轴。",
+              "source_ref": "Sec.5.3.3 Eq.(26)"
+            },
+            {
+              "label": "27",
+              "latex": "z_i^{\\mathrm{pos}}(t)=\\mathcal M^{\\mathrm{pos}}(\\mathbf q_i,T_i)\\psi(t),\\quad z_i^{\\mathrm{ori}}(t)=\\mathcal M^{\\mathrm{ori}}(\\mathbf q_i,T_i)\\psi(t)",
+              "explanation": "五维轨迹包含位置和观测朝向，扫描不仅要求飞过地点，还需要镜头正确朝向表面。",
+              "source_ref": "Sec.5.3.3 Eq.(27)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "local-2",
+          "english": "A special difficulty is that smoothing a path may remove the very camera viewpoints needed to see a surface. FlyCo explicitly preserves fixed coverage viewpoints while optimizing intermediate waypoints and segment durations.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "普通平滑轨迹优化会让曲线更顺，却可能抄近路绕过“本来必须拍到某块墙”的相机视点。FlyCo 把路点分成两类：可以移动的中间路点和必须经过的覆盖视点。优化可以改变普通路点以及时间分配，但要保留关键观测位置与朝向。",
+          "source_ref": "Sec.5.3.3 Eqs.(28a–d),(29)",
+          "annotation": {
+            "function": "说明覆盖与平滑的冲突",
+            "logic": "一条安全又平滑的路不一定拍得全；固定视点约束解决这种冲突。",
+            "caveat": "严格保留固定视点可能在强障碍或动态变化时造成不可行；实际系统需要局部可行性处理。"
+          },
+          "figures": [
+            {
+              "type": "diagram",
+              "title": "局部五维轨迹优化",
+              "caption": "不仅平滑飞行路径，还要让相机真正经过要求的观察位姿。",
+              "steps": [
+                {
+                  "title": "全局视点",
+                  "detail": "哪些位置必须看"
+                },
+                {
+                  "title": "局部10m片段",
+                  "detail": "取当前视点子序列"
+                },
+                {
+                  "title": "A*避障",
+                  "detail": "绕开新发现障碍"
+                },
+                {
+                  "title": "MINCO+ESDF",
+                  "detail": "时间/光滑/动力学"
+                },
+                {
+                  "title": "保留视点",
+                  "detail": "覆盖约束不被丢弃"
+                }
+              ],
+              "source": "Sec.5.3.3",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "根据论文公开方法手工整理的原创教学示意图；不是作者原图，也不是实验测量。"
+            }
+          ],
+          "equations": [
+            {
+              "label": "28a",
+              "latex": "\\mathop{\\min}_{\\mathbf Q,\\mathbf T}\\sum_{i=1}^{K}\\int_0^{T_i}\\left\\|\\big(z_i^{\\mathrm{pos}}(t)\\big)^{(d)}\\right\\|_2^2\\,dt+w_{\\mathrm t}T_i",
+              "explanation": "优化高阶导数平滑度和总体飞行时间。",
+              "source_ref": "Sec.5.3.3 Eq.(28a)"
+            },
+            {
+              "label": "28b",
+              "latex": "\\text{s.t.}\\quad -T_i<0,\\qquad-\\Phi(z_i^{\\mathrm{pos}}(t))<0",
+              "explanation": "正时间与正障碍距离的约束：每段时间有效且轨迹不进入障碍体。",
+              "source_ref": "Sec.5.3.3 Eq.(28b)"
+            },
+            {
+              "label": "28c",
+              "latex": "g_{\\mathrm{dyn}}\\big(z_i^{\\mathrm{pos}}(t),z_i^{\\mathrm{ori}}(t)\\big)<0",
+              "explanation": "动力学约束：速度、加速度、jerk 与云台角速度等不得越界。",
+              "source_ref": "Sec.5.3.3 Eq.(28c)"
+            },
+            {
+              "label": "28d",
+              "latex": "C\\big(\\mathbf x_{\\mathrm L}(t)\\big)-C(\\mathbf P_{\\mathrm L})=0",
+              "explanation": "局部优化不能牺牲前一条局部覆盖路径已承诺的可见表面集合，这是核心覆盖条件。",
+              "source_ref": "Sec.5.3.3 Eq.(28d)"
+            },
+            {
+              "label": "29",
+              "latex": "\\mathbf Q=\\mathbf S_{\\mathrm w}\\mathbf Q_{\\mathrm w}+\\mathbf S_{\\mathrm v}\\mathbf Q_{\\mathrm v}\\in\\mathbb R^{(W+G)\\times5}",
+              "explanation": "把可优化路点与必须穿过的固定观察视点分开，保障优化轨迹仍访问覆盖任务关键相机位姿。",
+              "source_ref": "Sec.5.3.3 Eq.(29)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "local-3",
+          "english": "Positive segment time is guaranteed by a smooth variable transformation, and the final objective softly combines smoothness, flight duration, dynamic constraints, obstacle clearance, and regularity. The numerical solver uses L-BFGS.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "最后两组公式是在解决“怎么让优化器真正算得动”。时间变量变换让每段持续时间始终大于零；原本难直接处理的约束转成平滑罚项，统一加入平滑度、飞行时间、动力学和障碍距离，再通过 L-BFGS 求解。局部优化因此能在二三十毫秒量级更新。",
+          "source_ref": "Sec.5.3.3, Sec.7.1.5 Eqs.(30)–(31)",
+          "annotation": {
+            "function": "解释数值优化实现",
+            "logic": "将理论约束变成可实时运行的求解器。",
+            "caveat": "罚项满足程度取决于权重与可行性边界；这是经验性优化结果，不等于数学上对所有未知障碍的绝对保证。"
+          },
+          "equations": [
+            {
+              "label": "30",
+              "latex": "T_i=\\Theta(\\tau_i)=\\begin{cases}1+\\tau_i+\\dfrac{\\tau_i^2}{2},&\\tau_i\\ge0,\\\\[4pt]\\dfrac{2}{2-2\\tau_i+\\tau_i^2},&\\tau_i<0\\end{cases}",
+              "explanation": "通过光滑映射把无约束时间变量变成始终为正的物理时间，避免直接处理 T_i>0 的优化边界。",
+              "source_ref": "Sec.5.3.3 Eq.(30)"
+            },
+            {
+              "label": "31",
+              "latex": "\\mathop{\\min}_{\\mathbf Q_{\\mathrm w},\\mathcal T}\\mathcal J_{\\mathrm s}+w_{\\mathrm t}\\mathcal J_{\\mathrm t}+w_{\\mathrm d}\\mathcal J_{\\mathrm d}+w_{\\mathrm c}\\mathcal J_{\\mathrm c}+w_{\\mathrm{sc}}\\operatorname{Cov}(\\mathbf Q_{\\mathrm w})+w_{\\mathrm{tc}}\\operatorname{Cov}(\\mathcal T)",
+              "explanation": "最终用软罚项组合平滑、时间、动力学、避障和控制点/时间分配的稳定性，然后用 L-BFGS 优化。",
+              "source_ref": "Sec.5.3.3 Eq.(31)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "runtime",
+      "title": "10｜真实部署：哪些在飞机上？",
+      "subtitle": "4G + RTX4060 地面预测，不能误称整套基础模型全部在机载。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "runtime-1",
+          "english": "The physical platform is a modified DJI Matrice 30 with a gimbal RGB camera, Mid-360 LiDAR and Jetson Orin NX. Perception and planning operate onboard; the computationally heavy surface prediction runs on a ground laptop RTX4060 and exchanges data over 4G.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "这里一定不要误读：整套任务可以没有飞行途中的人手动干预，但不是所有模型都跑在飞机上。机载 Orin NX 运行目标分割、定位、地图和规划等；最重的完整表面预测仍运行在地面的 RTX4060 笔记本上，通过 4G 通信。论文称预测更新可容许低于约 1 秒的延迟。",
+          "source_ref": "Sec.7.1.1 Fig.12",
+          "annotation": {
+            "function": "澄清实机系统边界",
+            "logic": "对准备使用 Orin NX 的读者尤其关键。",
+            "caveat": "4G 带宽、网络中断和两端时钟同步是落地时必须单独测试的工程边界。"
+          },
+          "figures": [
+            {
+              "type": "diagram",
+              "title": "FlyCo 实机计算与通信分工",
+              "caption": "“自主完成任务”与“完全机载计算”不是同一概念。",
+              "steps": [
+                {
+                  "title": "机载相机/LiDAR",
+                  "detail": "RGB 30fps / 点云+IMU"
+                },
+                {
+                  "title": "Jetson NX",
+                  "detail": "感知+Fast-LIO2+规划"
+                },
+                {
+                  "title": "4G链路",
+                  "detail": "发送目标特征/预测请求"
+                },
+                {
+                  "title": "地面 RTX4060",
+                  "detail": "完整三维表面预测"
+                },
+                {
+                  "title": "返回几何",
+                  "detail": "全局规划+局部执行"
+                }
+              ],
+              "source": "Sec.7.1.1 Fig.12",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "根据论文公开方法手工整理的原创教学示意图；不是作者原图，也不是实验测量。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "runtime-2",
+          "english": "Perception uses SAM2-small around 2 Hz, occupancy/ESDF updates around 10 Hz, global planning around 1 Hz, and local trajectory updates around 20 Hz. These are distinct subsystem rates, not a single unified model inference rate.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "作者给出的频率是分层的：SAM2 约 2 Hz，地图约 10 Hz，覆盖全局规划 1 Hz，局部规划 20 Hz。不要把“局部规划 20 Hz”理解成“完整 DINO/语言/点云预测网络 20 Hz”。异步缓存使每一层使用最近一次可用的信息。",
+          "source_ref": "Sec.6, Sec.7.1.5",
+          "annotation": {
+            "function": "量化系统实时性",
+            "logic": "支持分层架构为何可以控制延迟。",
+            "caveat": "频率不同意味着结果新鲜度不同，高速运动环境中的安全性仍依赖本地保守规划。"
+          }
+        },
+        {
+          "type": "paragraph",
+          "id": "runtime-3",
+          "english": "In one large concert-hall mission the flight covers about 1,028.92 meters over 1,042.4 seconds, with 138 local replanning cycles and around 32 ms average local planning runtime. This documents sustained operation rather than a single short demo.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "论文的一次大型音乐厅扫描任务尺度约为 100×60×35 米，机载系统累计飞行约 1028.92 米、1042.4 秒，展示的是持续十几分钟的闭环运行，而不是只展示某一个成功截图。作者还报告局部规划平均约 32±6.3 毫秒。",
+          "source_ref": "Sec.7.1.3–7.1.5",
+          "annotation": {
+            "function": "提供实机规模与延迟证据",
+            "logic": "说明系统经历了长期目标跟踪与多轮重规划。",
+            "caveat": "路径长度和时间只对应这一场景与部署条件，不代表所有场景普适性能。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "real",
+      "title": "11｜真实飞行案例：到底扫描了什么？",
+      "subtitle": "拱桥、音乐厅、古堡入口与红砖建筑。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "real-1",
+          "english": "An arch bridge physically connected to other buildings is selected from a sparse human prompt. FlyCo maintains the intended structure while rejecting adjacent walls and trees, then reconstructs the targeted surface rather than indiscriminately scanning the whole scene.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "在拱桥场景里，桥和两侧大楼物理上相连，颜色还可能相似。人只在图像上选择拱桥并描述它，系统需要知道“拍桥而不是连在一起的整栋楼”。这正是在验证二维语义分割与三维几何标签的精确结合。",
+          "source_ref": "Sec.7.1.2 Fig.13",
+          "annotation": {
+            "function": "真实目标指向验证",
+            "logic": "强调低成本提示如何转成真正目标专用的扫描路径。",
+            "caveat": "真实案例主要证明功能可行，不能把单次任务当作统计显著的总体泛化结果。"
+          },
+          "figures": [
+            {
+              "type": "remote_image",
+              "title": "论文 Fig.13｜真实拱桥扫描及目标识别",
+              "alt": "论文 Fig.13｜真实拱桥扫描及目标识别，来自论文 Fig. 对应的在线图像镜像",
+              "url": "https://cdn.10100.com/content/20260206/10a2ac12-71b3-44f8-8a7f-d1ba2a2f3d89.png",
+              "caption": "先比较人工提示、二维/三维分割与最终重建，注意桥梁周围的建筑和树是否被错误纳入扫描。",
+              "source": "FlyCo arXiv Fig.13; online secondary mirror",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "论文原始图像的第三方在线镜像；仅远程引用、未将原图复制进开源仓库，著作权归原权利人。需联网。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "real-2",
+          "english": "A large concert hall illustrates geometry forecasting at physical scale: prediction offers an early whole-structure hypothesis before the drone has directly seen every side, allowing a coherent long-horizon scanning route.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "音乐厅是另一个重点：飞机早期只看到建筑一部分，预测模块却能先建立全局结构猜测，从而规划绕行路线。作者举例，在一个阶段只观察到大约 35% 的表面时，预测能给规划器提供约 63% 的结构信息。它说明预测是用于“提前规划”，而不是等飞完之后才建图。",
+          "source_ref": "Sec.7.1.3 Fig.14",
+          "annotation": {
+            "function": "解释预测前瞻",
+            "logic": "使复杂模型输出和真实扫描效率建立因果线索。",
+            "caveat": "预测占比不等于真实准确率；还需结合 GT 上界和预测消融观察收益。"
+          }
+        },
+        {
+          "type": "paragraph",
+          "id": "real-3",
+          "english": "Castle-gate and red-brick-building trials further test clutter and changes in viewpoint, and illustrate repeated in-flight corrections of target labels and path planning.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "古堡门楼和红砖建筑展示了真实背景杂乱、遮挡与几何结构变化下的运行。读图时应区分：哪个是分割得到的“指定目标”、哪个是补全的“猜测表面”、哪个是最后真实拍到并重建的结果。",
+          "source_ref": "Sec.7.1.4 Fig.15–16",
+          "annotation": {
+            "function": "展示多场景适用性",
+            "logic": "补充感知与规划结合在现场运行的证据。",
+            "caveat": "真实案例并非随机抽样全世界建筑，仍有特定条件和任务边界。"
+          },
+          "figures": [
+            {
+              "type": "remote_image",
+              "title": "论文 Fig.15｜古堡门楼与红砖建筑实飞示例",
+              "alt": "论文 Fig.15｜古堡门楼与红砖建筑实飞示例，来自论文 Fig. 对应的在线图像镜像",
+              "url": "https://pica.zhimg.com/v2-30406dd67e17799269b44c14480467a4_1440w.jpg",
+              "caption": "看目标建筑如何从周围树木、围墙等非目标物体中单独分离，并对照扫描航迹。",
+              "source": "FlyCo arXiv Fig.15; online secondary mirror",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "论文原始图像的第三方在线镜像；仅远程引用、未将原图复制进开源仓库，著作权归原权利人。需联网。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "benchmark",
+      "title": "12｜仿真基准：为什么说它更快更完整？",
+      "subtitle": "四场景各 20 次，展示 flight time、coverage 和成功次数。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "bench-1",
+          "english": "Across Windmill, Church, Pagoda and Schloss simulations, FlyCo reports mean flight time 329.4/336.6/225.1/363.9 seconds, target information completeness 96.04/94.53/93.83/96.50 percent, and 79 successes out of 80 trials.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "这四个场景分别是 Windmill、Church、Pagoda、Schloss，每个场景独立测试 20 次。FlyCo 平均扫描时间分别为 329.4、336.6、225.1、363.9 秒；对应的相机表面覆盖率为 96.04%、94.53%、93.83%、96.50%。成功次数合计 79/80。这里评价的是结构扫描，不是目标导航成功率。",
+          "source_ref": "Sec.7.2 Table 3",
+          "annotation": {
+            "function": "呈现主实验",
+            "logic": "用具体数据支撑效率和信息完整性之间的平衡。",
+            "caveat": "覆盖阈值与 20 次样本口径需保持一致，不能直接与别的论文成功率混算。"
+          },
+          "figures": [
+            {
+              "type": "bar_chart",
+              "title": "四个场景平均扫描时间（秒）",
+              "caption": "FlyCo 与 Star Searcher 3D 框先验版本：后者更久，且扫描含无关区域。",
+              "categories": [
+                "Windmill",
+                "Church",
+                "Pagoda",
+                "Schloss"
+              ],
+              "series": [
+                {
+                  "name": "FlyCo",
+                  "values": [
+                    329.4,
+                    336.6,
+                    225.1,
+                    363.9
+                  ]
+                },
+                {
+                  "name": "Star Searcher（Z₂）",
+                  "values": [
+                    981.9,
+                    787.3,
+                    397.9,
+                    716.0
+                  ]
+                }
+              ],
+              "unit": " s",
+              "max_value": 1100,
+              "source": "Sec.7.2 Table 3",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "依据论文表格公开数字重新绘制，非作者原图；仅表示该实验口径。"
+            },
+            {
+              "type": "bar_chart",
+              "title": "四个场景相机目标覆盖率",
+              "caption": "同一 Table 3 的信息完整性指标，不是点云密度或最终重建网格精度。",
+              "categories": [
+                "Windmill",
+                "Church",
+                "Pagoda",
+                "Schloss"
+              ],
+              "series": [
+                {
+                  "name": "FlyCo",
+                  "values": [
+                    96.04,
+                    94.53,
+                    93.83,
+                    96.5
+                  ]
+                },
+                {
+                  "name": "Star Searcher（Z₂）",
+                  "values": [
+                    84.3,
+                    78.4,
+                    66.79,
+                    79.48
+                  ]
+                }
+              ],
+              "unit": "%",
+              "max_value": 100,
+              "source": "Sec.7.2 Table 3",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "依据论文表格公开数字重新绘制，非作者原图；仅表示该实验口径。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "bench-2",
+          "english": "Existing baseline paradigms generally require richer spatial priors or cover irrelevant regions, while FlyCo can exploit the predicted target to plan efficient coverage from the beginning. The paper reports lower time and higher completeness across its controlled benchmark.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "对比方法的关键区别不只是“谁的规划器更快”，而是人输入信息和系统观察方式不同：Star Searcher 需要一个三维框范围并从观测到的物体继续探索；FlyCo 试图从文字和少量点击直接准确识别目标并预测背面，使路线从一开始就更有全局性。",
+          "source_ref": "Sec.7.2 Table 2–3, Fig.18",
+          "annotation": {
+            "function": "解释对照为何有差异",
+            "logic": "将输入先验负担也纳入比较，不只看飞行秒数。",
+            "caveat": "不同方法的先验不同，因此对比是系统范式比较，不是严格只有一个模块变量的因果实验。"
+          },
+          "figures": [
+            {
+              "type": "remote_image",
+              "title": "论文 Fig.18｜不同方法的扫描轨迹与三维重建对照",
+              "alt": "论文 Fig.18｜不同方法的扫描轨迹与三维重建对照，来自论文 Fig. 对应的在线图像镜像",
+              "url": "https://cdn.10100.com/content/20260206/1a6c093a-a4e1-4b61-b759-0710420d43a9.png",
+              "caption": "对比目标表面覆盖、是否绕过无关区域，以及不同范式的路线长度。",
+              "source": "FlyCo arXiv Fig.18; online secondary mirror",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "论文原始图像的第三方在线镜像；仅远程引用、未将原图复制进开源仓库，著作权归原权利人。需联网。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "bench-3",
+          "english": "The authors also compare the system against privileged ground-truth geometry. Using complete ground truth produces shorter flights than FlyCo, but the gap is modest in four scenarios, supporting that learned completion provides useful planning foresight.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "这项上界实验尤其重要：如果让规划器直接使用建筑完整的三维真值，FlyCo 是否还接近它？表 4 显示 GT 比 FlyCo 快约 20–35 秒，目标覆盖率也更高约 2.4–4 个百分点。这证明预测几何对规划有帮助，同时也保留了预测不可能等同真值的合理差距。",
+          "source_ref": "Sec.7.3.2 Table 4",
+          "annotation": {
+            "function": "建立预测模块的系统上界",
+            "logic": "辨别预测误差对最终飞行时间的实际影响。",
+            "caveat": "“接近 GT”不等于预测结构在任何未见建筑都准确。"
+          },
+          "figures": [
+            {
+              "type": "bar_chart",
+              "title": "预测几何 vs 完整真值的平均扫描时间",
+              "caption": "越低越好，四场景每种 20 次；GT 是特权完整几何，不是可实际获得的系统。",
+              "categories": [
+                "Windmill",
+                "Church",
+                "Pagoda",
+                "Schloss"
+              ],
+              "series": [
+                {
+                  "name": "FlyCo",
+                  "values": [
+                    329.4,
+                    336.6,
+                    225.1,
+                    363.9
+                  ]
+                },
+                {
+                  "name": "GT",
+                  "values": [
+                    310.1,
+                    301.9,
+                    203.2,
+                    338.8
+                  ]
+                }
+              ],
+              "unit": " s",
+              "max_value": 440,
+              "source": "Sec.7.3.2 Table 4",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "依据论文表格公开数字重新绘制，非作者原图；仅表示该实验口径。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ablations",
+      "title": "13｜消融实验：哪些设计真正有贡献？",
+      "subtitle": "把感知、预测、规划三个模块的实验证据分开。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "ablate-1",
+          "english": "On a long real-flight replay, vanilla SAM2 suffers segmentation drift and eventually produces empty masks; the cross-modal version maintains target alignment and bounded streaming memory.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "作者把真实古堡扫描的传感器记录回放给两种感知方法。原版 SAM2 在视角不断变化后漏掉大量目标，后续甚至出现空 Mask；带 3D 点簇反向纠错的版本则能维持目标连续追踪。这验证的不是普通图像静态分割精度，而是长时间机载流式输入下的稳定性。",
+          "source_ref": "Sec.7.3.1 Fig.19",
+          "annotation": {
+            "function": "验证跨模态纠错",
+            "logic": "从具体的失败形式支持感知设计选择。",
+            "caveat": "回放与实机闭环属于不同证据层次；此处是真实数据回放消融而非独立闭环重飞。"
+          }
+        },
+        {
+          "type": "paragraph",
+          "id": "ablate-2",
+          "english": "On 10,000 unseen objects/scenes the predictor attains L1 Chamfer 28.037 and F-score 0.705, compared with CRA-PCN 31.053 and 0.639, and TripoSR 44.831 and 0.569 under the stated normalization and evaluation protocol.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "预测器在一万件训练中未出现的对象和场景上评估，输出都统一到 2048 点、单位球尺度。FlyCo 的 L1-CD=28.037（越小越好），F-score=0.705（越大越好）。对照 CRA-PCN 为 31.053/0.639，TripoSR 为 44.831/0.569。注意这是单独的三维预测指标，不是整机飞行完成率。",
+          "source_ref": "Sec.7.3.2 Table 5",
+          "annotation": {
+            "function": "验证零样本预测质量",
+            "logic": "直接支持多模态预测网络本身而非规划器。",
+            "caveat": "统一归一化和部分基线 ICP 尺度对齐影响比较口径。"
+          },
+          "figures": [
+            {
+              "type": "bar_chart",
+              "title": "零样本预测：L1 Chamfer 距离（越低越好）",
+              "caption": "统一输出 2048 点，10K 未见对象/场景。",
+              "categories": [
+                "FlyCo",
+                "CRA-PCN",
+                "XMFNet",
+                "TripoSR"
+              ],
+              "series": [
+                {
+                  "name": "L1-CD",
+                  "values": [
+                    28.037,
+                    31.053,
+                    37.393,
+                    44.831
+                  ]
+                }
+              ],
+              "unit": "",
+              "max_value": 50,
+              "source": "Sec.7.3.2 Table 5",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "依据论文表格公开数字重新绘制，非作者原图；仅表示该实验口径。"
+            },
+            {
+              "type": "bar_chart",
+              "title": "零样本预测：F-Score（越高越好）",
+              "caption": "与 L1-CD 属于同一预测评测协议。",
+              "categories": [
+                "FlyCo",
+                "CRA-PCN",
+                "XMFNet",
+                "TripoSR"
+              ],
+              "series": [
+                {
+                  "name": "F-score",
+                  "values": [
+                    0.705,
+                    0.639,
+                    0.601,
+                    0.569
+                  ]
+                }
+              ],
+              "unit": "",
+              "max_value": 0.8,
+              "source": "Sec.7.3.2 Table 5",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "依据论文表格公开数字重新绘制，非作者原图；仅表示该实验口径。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "ablate-3",
+          "english": "Removing the image, text, camera conditioning, or partial-surface regularization all reduce prediction quality. This establishes complementary contributions from measured geometry and external visual/semantic priors.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "预测器并不是因为“模型够大”才有效。作者分别移除 RGB、文本、相机位姿条件、部分表面约束，以及交替注意力融合策略，都观察到对应预测指标变差。例如无图像时 L1-CD 从 28.037 升至 31.565，F-score 从 0.705 降到 0.620；无文本也有性能下降。",
+          "source_ref": "Sec.7.3.2 Table 6–7",
+          "annotation": {
+            "function": "证实信息融合机制",
+            "logic": "回答每种输入是不是可有可无。",
+            "caveat": "单因素消融支持模块效用，但不能唯一确定所有模块交互带来的因果效应。"
+          },
+          "figures": [
+            {
+              "type": "bar_chart",
+              "title": "预测器消融：几何误差 L1-CD",
+              "caption": "数值越小越好；展示关键消融。",
+              "categories": [
+                "完整",
+                "无图像",
+                "无文字",
+                "无相机",
+                "无部分约束"
+              ],
+              "series": [
+                {
+                  "name": "L1-CD",
+                  "values": [
+                    28.037,
+                    31.565,
+                    29.553,
+                    30.747,
+                    30.578
+                  ]
+                }
+              ],
+              "unit": "",
+              "max_value": 36,
+              "source": "Sec.7.3.2 Table 6–7",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "依据论文表格公开数字重新绘制，非作者原图；仅表示该实验口径。"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "ablate-4",
+          "english": "Planning ablations show that disabling consistency-aware global planning produces much longer trajectories, while tightly synchronized planning fails more often because high-level computation blocks real-time replanning.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "规划部分的消融也很有针对性：去掉跨次一致机制，全局路线更容易反复来回，飞行时间明显增加；把全局与局部规划强行同步，可能因大规模覆盖优化等待过久，导致局部无法及时响应障碍。论文给出了同步版本 80 次中仅约 48 次成功，而完整架构是 79/80。",
+          "source_ref": "Sec.7.3.3 Table 8–9",
+          "annotation": {
+            "function": "验证分层异步规划",
+            "logic": "支持为什么不能只靠一个统一的慢速规划器。",
+            "caveat": "这里的成功差异受任务运行时限和安全条件影响，不能推断全局规划本身不需要正确性验证。"
+          },
+          "figures": [
+            {
+              "type": "bar_chart",
+              "title": "去除全局一致性后的平均飞行时间",
+              "caption": "较低更好；飞行路线抖动与重复访问使去除 CAGP 后时间增大。",
+              "categories": [
+                "Windmill",
+                "Church",
+                "Pagoda",
+                "Schloss"
+              ],
+              "series": [
+                {
+                  "name": "FlyCo",
+                  "values": [
+                    329.4,
+                    336.6,
+                    225.1,
+                    363.9
+                  ]
+                },
+                {
+                  "name": "w/o CAGP",
+                  "values": [
+                    543.4,
+                    598.3,
+                    372.5,
+                    671.9
+                  ]
+                }
+              ],
+              "unit": " s",
+              "max_value": 750,
+              "source": "Sec.7.3.3 Table 9",
+              "source_url": "https://arxiv.org/abs/2601.07558",
+              "rights_note": "依据论文表格公开数字重新绘制，非作者原图；仅表示该实验口径。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "discussion",
+      "title": "14｜方法局限与可复现性",
+      "subtitle": "总结论文已经解决和仍未解决的部分。",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "limits-1",
+          "english": "FlyCo is not a monolithic reinforcement-learning or end-to-end vision-language-action policy. It learns semantic perception and 3D completion, but retains explicit optimization for global coverage and local flight safety.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "FlyCo 不是让一个 LLM 或强化学习策略直接从图像产生电机动作。学习模块主要负责语义感知与几何预测；局部飞行还是几何约束与数值优化。这与许多端到端 VLA/UAV-RL 研究在控制接口上有本质不同，也解释了为什么它不必收集大量专家驾驶演示。",
+          "source_ref": "Sec.1–5",
+          "annotation": {
+            "function": "界定研究方法类别",
+            "logic": "防止因“Foundation Model”而误认为所有策略由 RL 或大模型端到端控制。",
+            "caveat": "实机安全仍依赖真实定位、可靠地图和规划器求解时限。"
+          }
+        },
+        {
+          "type": "paragraph",
+          "id": "limits-2",
+          "english": "The strongest experimental case is the layered system evidence: real-world site demonstrations, common-protocol simulation comparisons, privileged-geometry upper bounds, and ablations on every major module. Remaining uncertainty concerns prediction errors, segmentation under unseen conditions, and communication reliance.",
+          "english_type": "analytical_paraphrase",
+          "chinese": "从科研论证看，这篇论文比较完整：真实环境案例、四场景重复仿真、GT 上界、预测网络消融、感知回放和规划消融形成了多层证据。但仍要谨慎：真实任务的开放场景范围有限，地面预测依赖网络，模型猜测的未观测表面可能出错，也没有对任意动态障碍给出正式安全证明。",
+          "source_ref": "Sec.7–8",
+          "annotation": {
+            "function": "批判性收束",
+            "logic": "区分证据充分的模块效益与尚待研究的泛化边界。",
+            "caveat": "这份阅读器不尝试复现作者的实验，也不把 README 的能运行等同于真实机载复现。"
+          }
+        }
+      ]
+    }
+  ],
+  "conclusion": {
+    "paragraphs": [
+      "第一，FlyCo 的主要科学问题是“如何让无人机在不知道场景地图、没有人工三维边界的条件下，自动扫描人指定的结构”。它把传统遥感的“拍场景全部”收敛为具有目标语义的三维表面覆盖任务。作者从人类操作员的直觉出发：先理解要拍的是什么，再大致想象尚未见到的背面，最后安排好相机绕目标一圈的路线。论文最大的结构价值是把这个直觉分解成可实现且可反复更新的感知、预测和规划模块。",
+      "第二，感知模块不是简单 SAM2 像素分割，而是与雷达点云聚类、Fast-LIO2 定位、卡尔曼关键帧评分和投影一致性形成互补：二维 Mask 告诉系统“哪些像素属于目标”，三维点簇帮助检查“图像是否已经跟丢目标”。当两者不一致，系统把三维点投影成虚拟提示重新初始化 SAM2。这个“几何帮助语义纠错”的闭环直接回应了长时间穿越视角变化、遮挡和杂乱背景时的目标漂移问题。",
+      "第三，预测模块是 FlyCo 的认知桥梁。真实部分点云提供物理尺度，DINO 视觉编码和 SigLIP 文字编码提供通用语义先验，相机参数对视觉特征进行几何调制，几何 Query 通过交替注意力吸收外观与语义信息，最终预测完整的目标表面。联合完整形状 Chamfer 和部分表面有向 Chamfer 非常重要：它既让模型敢于补全未见背面，也让模型不能把已测得的真实拱洞擅自抹成墙。进一步的自适应增密将固定的 2048 点输出转成适合米制实际扫描的网格。",
+      "第四，规划部分不是“有了预测就按照一条固定轨迹飞”。全局规划在预测几何上找能覆盖未观测表面的少量相机视点，用快速安全候选判定、视点融合、骨架分组 ATSP 和历史视点/分组复用获得较短且不会频繁倒退的访问路线。局部规划则使用真实 OGM/ESDF 与 A*、MINCO 每 50 毫秒左右生成避障、动态可行的五维位置—云台轨迹，并固定必须保留的覆盖视点。全局效率与局部安全分离，能够让慢速表面预测的更新时间不直接阻塞快速飞行动作。",
+      "第五，实验结果应分层理解：四个仿真结构每个 20 次，FlyCo 79/80 次成功，平均覆盖率约 93.83%–96.50%，扫描时间优于论文所选对照；预测器单独在 10K 未见对象/场景上的零样本测试给出 L1-CD 28.037、F-score 0.705；GT 几何上界实验显示预测还有约 20–35 秒飞行时间差；真实拱桥、音乐厅、古堡与红砖建筑展示了持续在线目标锁定与局部安全重规划。这些层次相互支持，但不能从“某案例成功”推出任意环境中的安全保证，也不能把多模块整体收益全部归给某一个网络。",
+      "第六，最需要明确的部署事实是：FlyCo 的真实飞行无需持续人工干预，不等于完全本地机载推理。Jetson Orin NX 负责多数感知、定位、建图和规划任务，但计算较重的完整表面预测在带 RTX4060 的地面笔记本执行，利用 4G 传输。这个工程取舍让系统现在能够运行，也构成未来离线自主、断网恢复、模型压缩与不确定性评估的研究空间。如果把论文作为 UAV world model / RL 项目的参考，它主要贡献的是“预测几何先验驱动有约束规划”的闭环，而非基于未来状态想象训练出的强化学习策略。"
+    ],
+    "strongest_evidence": "最强证据是多层、互相区分的实验：真实站点持续飞行，四场景各 20 次对照，预测与 GT 的上界差异，分模块感知/预测/规划消融。特别是对拱形空洞的假表面失败案例，能直接解释“为什么部分表面正则可能影响真实飞行效率”，比单看网络指标更有说服力。",
+    "weakest_evidence": "最重要的边界是模型会对未见表面作推断而非得到真值；现场环境范围、网络通信可靠性、动态目标/人员干扰以及定位漂移等仍需更广泛独立测试。Fig. 轨迹展示不能替代形式化安全保证；各基线人类先验不同，比较体现的是系统范式收益而非单变量随机化因果。",
+    "research_insights": "可以进一步研究三条路线：①预测不确定性驱动的主动视角选取，把结构补全置信度显式送入规划，而不只用单一预测网格；②双速率预测—规划之间的陈旧信息管理、断网鲁棒性和机载轻量化；③将覆盖任务的长期决策与 Model-based RL / MPC 有界地结合，既保持几何安全约束，又探索何时值得多看一眼、何时可跳过冗余区域。"
+  },
+  "comparison": {
+    "title": "FlyCo 与两类经典扫描路线",
+    "left_label": "既有路线",
+    "right_label": "FlyCo",
+    "rows": [
+      {
+        "aspect": "人类输入",
+        "left": "人工3D框、预先航线、粗扫或已有三维模型",
+        "right": "一句文字 + 稀疏二维点击/框",
+        "change": "降低前期指定目标的成本，但不是零输入"
+      },
+      {
+        "aspect": "场景认知",
+        "left": "依赖眼前已观测点或先前已构建地图",
+        "right": "SAM2 + LiDAR 互相校正，预测未见结构",
+        "change": "让规划能提前考虑背面与凹陷部分"
+      },
+      {
+        "aspect": "规划目标",
+        "left": "局部 NBV 或一次性全局航线",
+        "right": "时序一致的全局覆盖 + 高频局部避障",
+        "change": "目标覆盖效率和安全响应分层"
+      },
+      {
+        "aspect": "基础模型作用",
+        "left": "部分方法不用 FM；部分端到端模型对数据/算力要求高",
+        "right": "FM 提供分割与结构语义，规划仍由数值几何优化",
+        "change": "不是端到端 RL/VLA 直接输出电机动作"
+      },
+      {
+        "aspect": "部署边界",
+        "left": "视系统而定",
+        "right": "Jetson NX 机载运行大多数模块；RTX4060 地面预测 via 4G",
+        "change": "自主任务闭环 ≠ 全部模型纯机载"
+      }
+    ]
+  },
+  "glossary": [
+    {
+      "term": "Prompt-grounded",
+      "definition": "用人类文字和少量图像点击指定“哪个目标应该被扫描”。"
+    },
+    {
+      "term": "SAM2",
+      "definition": "视频对象分割模型；FlyCo 使用轻量化和滑动窗口机制实现流式处理。"
+    },
+    {
+      "term": "3D clustering",
+      "definition": "按照激光雷达三维几何将物体分群，作为二维 Mask 的校验参考。"
+    },
+    {
+      "term": "Fast-LIO2",
+      "definition": "雷达与 IMU 的里程计方案；提供点云配准和无人机位姿，不等同于目标预测器。"
+    },
+    {
+      "term": "OGM / ESDF",
+      "definition": "占据栅格/欧氏有符号距离场；前者记录物体体素，后者为碰撞安全提供距离。"
+    },
+    {
+      "term": "DINO",
+      "definition": "视觉表征编码器，提取 RGB 图像局部语义特征。"
+    },
+    {
+      "term": "SigLIP",
+      "definition": "视觉语言对齐基础模型，FlyCo 复用其中的文字编码器。"
+    },
+    {
+      "term": "PointNet++",
+      "definition": "将部分目标点云编码成局部几何特征。"
+    },
+    {
+      "term": "Chamfer Distance",
+      "definition": "两组点云彼此到最近点距离的统计量；可双向或单向。"
+    },
+    {
+      "term": "Partial-surface loss",
+      "definition": "惩罚预测结构没有忠实保留已实测表面的错误。"
+    },
+    {
+      "term": "NKSR",
+      "definition": "从增密点云生成闭合的三维网格供扫描视点规划使用。"
+    },
+    {
+      "term": "ATSP",
+      "definition": "非对称旅行商问题；为考虑朝向/路径代价的视点组寻找访问顺序。"
+    },
+    {
+      "term": "MINCO",
+      "definition": "多项式轨迹优化参数化，用于快速优化位置、云台姿态与时间。"
+    },
+    {
+      "term": "CAGP",
+      "definition": "Consistency-Aware Global Planning，利用历史视点和组顺序减少来回折返。"
+    },
+    {
+      "term": "Zero-shot generalization",
+      "definition": "在训练未出现过的三维对象/场景上的预测测试，不等于完全任意开放世界泛化。"
+    }
+  ],
+  "argument_map": [
+    {
+      "stage": "问题",
+      "text": "传统扫描需要三维先验或额外飞行，纯探索又只关心当前可见区域。"
+    },
+    {
+      "stage": "论点",
+      "text": "低成本人类提示 + 基础模型语义理解 + 预测完整结构 + 层次规划。"
+    },
+    {
+      "stage": "方法",
+      "text": "SAM2↔LiDAR 双向纠错、四模态结构补全、时序一致全局扫描、MINCO 实时局部安全。"
+    },
+    {
+      "stage": "证据",
+      "text": "真实拱桥/音乐厅/城堡/红砖实例、四场景80次仿真、GT上界、三大模块消融。"
+    },
+    {
+      "stage": "局限",
+      "text": "预测几何非真值；地面 RTX4060+4G 部署；安全与泛化没有绝对保证。"
+    },
+    {
+      "stage": "结论",
+      "text": "有效的模块化开放世界目标三维扫描范式，不是端到端动作模型。"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "为什么 FlyCo 在没拍到背面时也能提前规划绕行路线？",
+      "options": [
+        "因为相机已经看到完整建筑",
+        "因为多模态结构预测补全了一份可用的候选几何",
+        "因为规划器知道完美真实三维地图"
+      ],
+      "answer_index": 1,
+      "explanation": "预测器提供未观察表面的结构先验；规划器并非拥有真值。"
+    },
+    {
+      "question": "为什么还需要局部 ESDF/MINCO 规划？",
+      "options": [
+        "因为全局规划无法提供全部运动学和新障碍约束",
+        "因为基础模型负责电机 PWM",
+        "因为完整预测网格就是精确的障碍地图"
+      ],
+      "answer_index": 0,
+      "explanation": "全局负责目标覆盖和效率，局部必须处理新障碍、实际地图与动态约束。"
+    },
+    {
+      "question": "真实 FlyCo 的完整结构预测运行在哪？",
+      "options": [
+        "全部在机载 Jetson Orin NX",
+        "主要在 PX4 飞控内部",
+        "地面 RTX4060 笔记本经 4G 与机载端协作"
+      ],
+      "answer_index": 2,
+      "explanation": "论文明确写了预测模块运行于地面 laptop，而其他主要模块在机载。"
+    },
+    {
+      "question": "为什么部分表面有向 Chamfer 很重要？",
+      "options": [
+        "它让整个建筑颜色更好看",
+        "它约束预测必须保留已观测的真实表面",
+        "它让无人机不需要三维传感器"
+      ],
+      "answer_index": 1,
+      "explanation": "该正则可减少把拱洞等真实几何错误脑补成假表面。"
+    }
+  ]
+}

@@ -21,3 +21,7 @@ jobs:
         run: python scripts/build_reader.py --input examples/illustrative-uav-paper/paper.json --output dist/demo.html
       - name: Validate generated HTML
         run: python scripts/validate_reader.py dist/demo.html
+      - name: Build FlyCo source-grounded example
+        run: python scripts/build_reader.py --input examples/flyco/paper.json --output dist/flyco.html
+      - name: Audit overview, conclusion, LaTeX and original figures
+        run: python scripts/validate_reader.py dist/flyco.html --min-original-figures 4 --require-detailed-overview --require-final-summary --min-equations 34

@@ -32,3 +32,13 @@
 - [ ] Sticky navigation, section anchors, image dialog, language mode and quiz work by keyboard and mouse.
 - [ ] Local diagrams/scripts operate offline; externally hosted original `remote_image` requires internet and has a visible source link. No copyright-protected PDF re-uploaded to public examples.
 - [ ] Run `python3 scripts/validate_reader.py paper.html --min-original-figures 1` for sourced papers where original figures are accessible; set higher count based on the source-figure map.
+
+## v0.2.0 quality gates (required for substantive published-paper readers)
+
+- [ ] Detailed front overview explains research problem, central approach, full pipeline, contributions, evidence and caveats **before the first line-by-line commentary**.
+- [ ] Author's overall original figure accompanies the overview where an accessible legally linked copy is verified; original vs educational redraw labeled clearly.
+- [ ] ALL numbered equations found in the paper are present as verified LaTeX, include authors' equation labels and concise Chinese explanations.
+- [ ] Equations visibly render as MathJax SVG **offline**; the raw LaTeX remains selectable and copyable. Browser reports no `mjx-merror` nodes and no failed extension loads.
+- [ ] At the very end a sustained conclusion summarizes motivation, technical sequence, experiments, failure cases, deployment constraints, and research directions; it is not just one takeaway sentence.
+- [ ] Validate with `python3 scripts/validate_reader.py paper.html --min-original-figures 1 --require-detailed-overview --require-final-summary --min-equations N` (set `N` to true count from the source; note equation subdivisions).
+- [ ] Check original figure URLs in a networked browser. Structurally verified online links are not proof the images were fetched successfully; report this distinction clearly.

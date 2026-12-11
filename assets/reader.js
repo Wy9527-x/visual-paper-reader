@@ -42,6 +42,19 @@
     });
   }));
 
+  // Source figures are deliberately linked, not redistributed. Display a clear
+  // fallback when the remote image host blocks cross-origin hotlinking/offline use.
+  $$('img[data-remote-figure="true"]').forEach(img => {
+    const markUnavailable = () => {
+      const figure = img.closest('.original-figure');
+      if (figure) figure.classList.add('remote-unavailable');
+      const hint = figure && $('.remote-figure-hint', figure);
+      if (hint) hint.textContent = '作者原图暂时无法从在线镜像载入。请使用下方「查看来源」核对论文原图；教学图和公式仍可离线查看。';
+    };
+    img.addEventListener('error', markUnavailable);
+    if (img.complete && img.naturalWidth === 0) markUnavailable();
+  });
+
   const dialog = $('#zoom-dialog');
   const zoomBody = $('.zoom-body');
   $$('.zoom-trigger').forEach(button => button.addEventListener('click', () => {

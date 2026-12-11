@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.0 — Detailed overview, final synthesis and offline LaTeX
+- Structured extended opening overview and architecture figures.
+- Extended final synthesis with balanced evidence and limitations.
+- Per-block verified LaTeX equations rendered locally with embedded MathJax SVG.
+- `paper_page` online PDF page previews plus original-figure checks.
+- FlyCo example showcasing all features.
+
+
 All notable changes are documented here. Version numbers follow Semantic Versioning where practical.
 
 ## [0.1.1] - 2026-12-02

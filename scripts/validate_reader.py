@@ -21,7 +21,9 @@ class ReaderInspector(HTMLParser):
         self.sections = 0
         self.inline_css = 0
         self.inline_scripts = 0
-        self._stack: list[tuple[str, list[str]]] = []
+        self.equations = 0
+        self.overview_depth = 0
+        self._stack: list[tuple[str, list[str], str | None]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attrs_dict = dict(attrs)
@@ -31,6 +33,8 @@ class ReaderInspector(HTMLParser):
             self.ids.append(key)
         if tag == 'section':
             self.sections += 1
+        if attrs_dict.get('data-latex-equation') == 'true':
+            self.equations += 1
         if tag == 'style':
             self.inline_css += 1
         if tag == 'script':
@@ -53,15 +57,19 @@ class ReaderInspector(HTMLParser):
             else:
                 self.errors.append('Image is neither an inlined data URI nor an explicitly labeled HTTPS original')
         if tag == 'iframe':
-            self.errors.append('Iframe is not supported in the offline standalone renderer')
+            # An original paper's HTTPS PDF page is explicitly a network-dependent
+            # source preview, not an inlined image or executable application.
+            src = attrs_dict.get('src', '') or ''
+            if attrs_dict.get('data-source-paper-page') != 'true' or not src.startswith('https://'):
+                self.errors.append('Only labeled HTTPS original-paper previews are allowed in iframe')
         if 'figure' in classes and tag == 'figure':
             self.figures += 1
             if attrs_dict.get('data-source-kind') == 'original':
                 self.original_figures += 1
-            if not any('reading-unit' in node_classes for _, node_classes in self._stack):
-                self.errors.append('Figure is not nested beneath its explanatory paragraph')
+            if not (any('reading-unit' in node_classes for _, node_classes, _ in self._stack) or any(node_tag == 'section' and node_id == 'overview' for node_tag, _, node_id in self._stack)):
+                self.errors.append('Figure is not nested beneath its explanatory paragraph or the initial paper overview')
         if tag not in ('meta', 'link', 'input', 'img', 'br', 'hr', 'source', 'area', 'base', 'embed', 'wbr'):
-            self._stack.append((tag, classes))
+            self._stack.append((tag, classes, key))
 
     def handle_endtag(self, tag: str) -> None:
         for i in range(len(self._stack) - 1, -1, -1):
@@ -70,7 +78,7 @@ class ReaderInspector(HTMLParser):
                 return
 
 
-def validate_html(path: Path, min_original_figures: int = 0) -> list[str]:
+def validate_html(path: Path, min_original_figures: int = 0, require_detailed_overview: bool = False, require_final_summary: bool = False, min_equations: int = 0) -> list[str]:
     contents = path.read_text(encoding='utf-8')
     inspector = ReaderInspector()
     inspector.feed(contents)
@@ -97,6 +105,12 @@ def validate_html(path: Path, min_original_figures: int = 0) -> list[str]:
         errors.append('No section-inline diagrams/figures were found: visual learning is missing')
     if inspector.original_figures < min_original_figures:
         errors.append(f'Expected at least {min_original_figures} author-original figure(s), found {inspector.original_figures}')
+    if require_detailed_overview and ('class="overview-long"' not in contents or 'class="overview-story-grid"' not in contents):
+        errors.append('Missing required detailed front overview')
+    if require_final_summary and ('id="conclusion"' not in contents or contents.count('class="conclusion-essay"') != 1):
+        errors.append('Missing required detailed final synthesis')
+    if inspector.equations < min_equations:
+        errors.append(f'Expected at least {min_equations} LaTeX formulas, found {inspector.equations}')
     if '<p class="chinese">' not in contents:
         errors.append('No Chinese interpretation paragraphs were found')
     if '<p class="english">' not in contents:
@@ -108,9 +122,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description='Validate a generated Visual Paper Reader HTML file')
     parser.add_argument('file', type=Path)
     parser.add_argument('--min-original-figures', type=int, default=0, help='Fail if the HTML contains fewer author-original figures than this')
+    parser.add_argument('--require-detailed-overview', action='store_true')
+    parser.add_argument('--require-final-summary', action='store_true')
+    parser.add_argument('--min-equations', type=int, default=0)
     args = parser.parse_args()
     try:
-        errors = validate_html(args.file, min_original_figures=max(0,args.min_original_figures))
+        errors = validate_html(args.file, min_original_figures=max(0,args.min_original_figures), require_detailed_overview=args.require_detailed_overview, require_final_summary=args.require_final_summary, min_equations=max(0,args.min_equations))
     except OSError as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return 1

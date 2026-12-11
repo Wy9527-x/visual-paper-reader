@@ -112,12 +112,6 @@ Every figure requires `type`, `title`, `caption`, `source`, and `rights_note`.
    - `max_value`: optional positive numeric ceiling. If absent, computed from supplied numbers.
    - Do not supply made-up results for real papers. Source and protocol belong in `source` and `caption`.
 
-4. `remote_image`:
-   - `url`: required HTTPS image URL; `alt` and a nonempty HTTP(S) `source_url` are also required.
-   - Include the common `title`, `caption`, `source`, and `rights_note` fields. The agent must inspect the original figure and verify its source version before declaring it an author original.
-   - The browser loads this image over the network. The Python builder does not download or inspect it; the HTML visibly states that internet access is required.
-   - `--min-original-figures` counts the original-figure markers generated for this type. Local `image` figures do not currently contribute to that count and require a manual provenance audit.
-
 ## Figures must be source-aware
 
 Use `source: "Table 2, p. 9 (authors' reported data)"` for real evidence. Use `rights_note: "Original diagram drawn by analyst; simplified from Fig. 3"` for an original schematic. An untraceable numeric figure is rejected when source is empty.
